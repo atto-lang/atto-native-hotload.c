@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include "atto_arena.h"
+#include "atto_generation.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -24,6 +25,13 @@ typedef struct {
  * The scheduler must drain all execution and callbacks before prepare. */
 atto_actor_cell *atto_cell_create(uint64_t generation, uint64_t schema,
                                  const atto_arena *initial);
+/* Registry-bound variant. Owns a live pin and, during prepare, a second
+ * candidate pin. Use one external serialization domain for registry and cell.
+ * Registry must outlive cell. Retirement forbids fresh admission but a
+ * previously admitted candidate can still commit. Pins protect metadata only. */
+atto_actor_cell *atto_cell_create_pinned(atto_generation_registry *registry,
+                                        uint64_t generation, uint64_t schema,
+                                        const atto_arena *initial);
 atto_mig_status atto_cell_destroy(atto_actor_cell *cell);
 atto_mig_status atto_cell_snapshot(const atto_actor_cell *cell,
                                    uint64_t *generation, uint64_t *schema,

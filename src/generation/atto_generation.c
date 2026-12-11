@@ -85,23 +85,32 @@ atto_gen_status atto_gen_current(const atto_generation_registry *r,
     return ATTO_GEN_OK;
 }
 
-atto_gen_status atto_gen_acquire(atto_generation_registry *r,
-                                 atto_gen_lease *lease, uint64_t *id)
+atto_gen_status atto_gen_pin(atto_generation_registry *r, uint64_t id,
+                             atto_gen_lease *lease)
 {
-    if (!r || !lease || !id) return ATTO_GEN_INVALID;
-    gen_slot *g = find(r, r->active);
-    if (!g || g->state != ACTIVE) return ATTO_GEN_INVALID;
+    if (!r || !lease) return ATTO_GEN_INVALID;
+    gen_slot *g = find(r, id);
+    if (!g || (g->state != READY && g->state != ACTIVE))
+        return ATTO_GEN_INVALID;
     if (r->last_ticket == UINT64_MAX) return ATTO_GEN_LIMIT;
     for (unsigned i = 0; i < LEASE_CAP; ++i) {
         if (!r->leases[i].ticket) {
             r->leases[i] = (lease_slot){++r->last_ticket, (unsigned)(g - r->gens)};
             ++g->pins;
             *lease = (atto_gen_lease){r, r->last_ticket};
-            *id = g->id;
             return ATTO_GEN_OK;
         }
     }
     return ATTO_GEN_LIMIT;
+}
+
+atto_gen_status atto_gen_acquire(atto_generation_registry *r,
+                                 atto_gen_lease *lease, uint64_t *id)
+{
+    if (!r || !lease || !id || !r->active) return ATTO_GEN_INVALID;
+    atto_gen_status s = atto_gen_pin(r, r->active, lease);
+    if (s == ATTO_GEN_OK) *id = r->active;
+    return s;
 }
 
 atto_gen_status atto_gen_release(atto_generation_registry *r, atto_gen_lease lease)

@@ -30,6 +30,10 @@ atto_gen_status atto_gen_current(const atto_generation_registry *r,
                                  uint64_t *id, uint64_t *epoch);
 atto_gen_status atto_gen_acquire(atto_generation_registry *r,
                                  atto_gen_lease *lease, uint64_t *id);
+/* Admit a pin on a named READY or ACTIVE generation, including a staged
+ * migration candidate. No new pins after retirement. Existing pins survive. */
+atto_gen_status atto_gen_pin(atto_generation_registry *r, uint64_t id,
+                             atto_gen_lease *lease);
 atto_gen_status atto_gen_release(atto_generation_registry *r, atto_gen_lease lease);
 atto_gen_status atto_gen_retire(atto_generation_registry *r, uint64_t id);
 atto_gen_status atto_gen_collect(atto_generation_registry *r, uint64_t id);
