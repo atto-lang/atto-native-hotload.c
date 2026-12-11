@@ -5,6 +5,7 @@ struct atto_actor_cell {
     atto_arena *live, *candidate;
     uint64_t generation, schema, revision;
     uint64_t next_generation, next_schema, last_ticket;
+    int failed;
 };
 
 static atto_mig_status arena_status(atto_arena_status s)
@@ -63,7 +64,7 @@ atto_mig_status atto_cell_write(atto_actor_cell *c, size_t offset,
 
 atto_mig_status atto_mig_prepare(atto_actor_cell *c, uint64_t expected_revision,
                                  uint64_t generation, uint64_t schema,
-                                 uint64_t *ticket)
+                                 atto_mig_ticket *ticket)
 {
     if (!c || !generation || !schema || !ticket) return ATTO_MIG_INVALID;
     if (c->candidate) return ATTO_MIG_BUSY;
@@ -75,37 +76,45 @@ atto_mig_status atto_mig_prepare(atto_actor_cell *c, uint64_t expected_revision,
     c->candidate = copy;
     c->next_generation = generation;
     c->next_schema = schema;
-    *ticket = ++c->last_ticket;
+    c->failed = 0;
+    *ticket = (atto_mig_ticket){c, ++c->last_ticket};
     return ATTO_MIG_OK;
 }
 
-static atto_mig_status validate(const atto_actor_cell *c, uint64_t ticket)
+static atto_mig_status validate(const atto_actor_cell *c, atto_mig_ticket ticket)
 {
-    if (!c || !ticket) return ATTO_MIG_INVALID;
-    if (!c->candidate || ticket != c->last_ticket) return ATTO_MIG_STALE;
+    if (!c || ticket.owner != c || !ticket.serial) return ATTO_MIG_INVALID;
+    if (!c->candidate || ticket.serial != c->last_ticket) return ATTO_MIG_STALE;
     return ATTO_MIG_OK;
 }
 
-atto_mig_status atto_mig_write(atto_actor_cell *c, uint64_t ticket,
+atto_mig_status atto_mig_write(atto_actor_cell *c, atto_mig_ticket ticket,
                                size_t offset, const void *src, size_t size)
 {
     atto_mig_status s = validate(c, ticket);
-    return s == ATTO_MIG_OK ?
-        arena_status(atto_arena_write(c->candidate, offset, src, size)) : s;
+    if (s != ATTO_MIG_OK) return s;
+    if (c->failed) return ATTO_MIG_FAILED;
+    s = arena_status(atto_arena_write(c->candidate, offset, src, size));
+    if (s != ATTO_MIG_OK) c->failed = 1;
+    return s;
 }
 
-atto_mig_status atto_mig_alloc(atto_actor_cell *c, uint64_t ticket,
+atto_mig_status atto_mig_alloc(atto_actor_cell *c, atto_mig_ticket ticket,
                                size_t size, size_t alignment, size_t *offset)
 {
     atto_mig_status s = validate(c, ticket);
-    return s == ATTO_MIG_OK ?
-        arena_status(atto_arena_alloc(c->candidate, size, alignment, offset)) : s;
+    if (s != ATTO_MIG_OK) return s;
+    if (c->failed) return ATTO_MIG_FAILED;
+    s = arena_status(atto_arena_alloc(c->candidate, size, alignment, offset));
+    if (s != ATTO_MIG_OK) c->failed = 1;
+    return s;
 }
 
-atto_mig_status atto_mig_commit(atto_actor_cell *c, uint64_t ticket)
+atto_mig_status atto_mig_commit(atto_actor_cell *c, atto_mig_ticket ticket)
 {
     atto_mig_status s = validate(c, ticket);
     if (s != ATTO_MIG_OK) return s;
+    if (c->failed) return ATTO_MIG_FAILED;
     atto_arena *old = c->live;
     c->live = c->candidate;
     c->candidate = NULL;
@@ -116,7 +125,7 @@ atto_mig_status atto_mig_commit(atto_actor_cell *c, uint64_t ticket)
     return ATTO_MIG_OK;
 }
 
-atto_mig_status atto_mig_abort(atto_actor_cell *c, uint64_t ticket)
+atto_mig_status atto_mig_abort(atto_actor_cell *c, atto_mig_ticket ticket)
 {
     atto_mig_status s = validate(c, ticket);
     if (s != ATTO_MIG_OK) return s;
