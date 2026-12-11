@@ -3,7 +3,7 @@ project(atto_native_hotload VERSION 0.1.0 LANGUAGES C)
 
 include(GNUInstallDirs)
 option(BUILD_SHARED_LIBS "Build the native FFI shared library" OFF)
-add_library(atto_hotload src/core/atto_hotload.c src/generation/atto_generation.c src/arena/atto_arena.c src/migration/atto_migration.c)
+add_library(atto_hotload src/core/atto_hotload.c src/core/atto_image.c src/generation/atto_generation.c src/arena/atto_arena.c src/migration/atto_migration.c)
 target_include_directories(atto_hotload PUBLIC
     "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
     "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
@@ -23,6 +23,10 @@ install(EXPORT AttoHotloadTargets FILE AttoHotloadConfig.cmake
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(atto_image_descriptor_test tests/image_descriptor_test.c)
+    set_target_properties(atto_image_descriptor_test PROPERTIES C_STANDARD 17 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
+    target_link_libraries(atto_image_descriptor_test PRIVATE atto_hotload)
+    add_test(NAME atto_image_descriptor_test COMMAND atto_image_descriptor_test)
     add_executable(atto_hotload_abi_smoke tests/abi_smoke.c)
     set_target_properties(atto_hotload_abi_smoke PROPERTIES
         C_STANDARD 17 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
