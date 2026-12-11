@@ -1,0 +1,29 @@
+name: Serialized dispatch contract SMT proof
+on:
+  pull_request:
+    paths: ['formal/dispatch_contract.smt2', 'src/migration/**', 'include/atto_migration.h', '.github/workflows/dispatch-proof.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Exact-head solver replay
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object --no-filters formal/dispatch_contract.smt2)" = 6f7b84f07e7c8f2cb47e95fd7913d29bc597be9f
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends z3
+          z3 -version
+          timeout 60s z3 -smt2 formal/dispatch_contract.smt2 > "$RUNNER_TEMP/dispatch.out"
+          cat "$RUNNER_TEMP/dispatch.out"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat unsat sat sat sat sat | diff - "$RUNNER_TEMP/dispatch.out"
