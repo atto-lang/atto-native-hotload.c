@@ -4,6 +4,9 @@ on:
     paths:
       - 'formal/suspended-frame-lease-v1.smt2'
       - 'formal/frame-token-v1.smt2'
+      - 'formal/frame-pool-handle-v1.smt2'
+      - 'src/generation/atto_frame_pool.c'
+      - 'include/atto_frame_pool.h'
       - 'src/generation/atto_frame.c'
       - 'include/atto_frame.h'
       - '.github/workflows/suspended-frame-formal.yml'
@@ -13,6 +16,9 @@ on:
     paths:
       - 'formal/suspended-frame-lease-v1.smt2'
       - 'formal/frame-token-v1.smt2'
+      - 'formal/frame-pool-handle-v1.smt2'
+      - 'src/generation/atto_frame_pool.c'
+      - 'include/atto_frame_pool.h'
       - 'src/generation/atto_frame.c'
       - 'include/atto_frame.h'
       - '.github/workflows/suspended-frame-formal.yml'
@@ -45,3 +51,6 @@ jobs:
           tokens="$(z3 formal/frame-token-v1.smt2)"
           printf '%s\n' "$tokens"
           test "$(printf '%s\n' "$tokens" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
+          handles="$(z3 formal/frame-pool-handle-v1.smt2)"
+          printf '%s\n' "$handles"
+          test "$(printf '%s\n' "$handles" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
