@@ -3,7 +3,7 @@ project(atto_native_hotload VERSION 0.1.0 LANGUAGES C)
 
 include(GNUInstallDirs)
 option(BUILD_SHARED_LIBS "Build the native FFI shared library" OFF)
-add_library(atto_hotload src/core/atto_hotload.c src/core/atto_image.c src/generation/atto_generation.c src/arena/atto_arena.c src/migration/atto_migration.c)
+add_library(atto_hotload src/core/atto_hotload.c src/core/atto_image.c src/dispatch/atto_routing.c src/generation/atto_generation.c src/arena/atto_arena.c src/migration/atto_migration.c)
 target_include_directories(atto_hotload PUBLIC
     "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
     "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
@@ -101,6 +101,8 @@ if(BUILD_TESTING)
     endif()
     if(BUILD_SHARED_LIBS)
         find_package(Python3 REQUIRED COMPONENTS Interpreter)
+        add_test(NAME atto_routing_ffi_test
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/routing_ffi_test.py" "$<TARGET_FILE:atto_hotload>" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/bucket-vectors-v1.txt")
         add_test(NAME atto_shared_ffi_smoke
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/shared_ffi_smoke.py" "$<TARGET_FILE:atto_hotload>")
         add_test(NAME atto_arena_ffi_model
