@@ -1,0 +1,1 @@
+Abstract QF_BV model over all 64-bit descriptor fields. Local Z3 4.13.3.0: five UNSAT safety obligations, one SAT nonvacuity witness and four SAT omission-mutant witnesses. This proves the abstract acceptance predicate, not C refinement, loader admission, target identity or authentication. Independent C test executes 1120 boundary combinations with ordered compatibility checks.
