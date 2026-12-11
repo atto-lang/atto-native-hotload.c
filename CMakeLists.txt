@@ -1,11 +1,25 @@
 cmake_minimum_required(VERSION 3.16)
 project(atto_native_hotload VERSION 0.1.0 LANGUAGES C)
 
-add_library(atto_hotload STATIC src/core/atto_hotload.c src/generation/atto_generation.c src/arena/atto_arena.c src/migration/atto_migration.c)
-target_include_directories(atto_hotload PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+include(GNUInstallDirs)
+option(BUILD_SHARED_LIBS "Build the native FFI shared library" OFF)
+add_library(atto_hotload src/core/atto_hotload.c src/generation/atto_generation.c src/arena/atto_arena.c src/migration/atto_migration.c)
+target_include_directories(atto_hotload PUBLIC
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
+    "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
 set_target_properties(atto_hotload PROPERTIES
     C_STANDARD 17 C_STANDARD_REQUIRED YES C_EXTENSIONS NO
-    POSITION_INDEPENDENT_CODE ON)
+    POSITION_INDEPENDENT_CODE ON
+    WINDOWS_EXPORT_ALL_SYMBOLS ON)
+
+install(TARGETS atto_hotload EXPORT AttoHotloadTargets
+    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+    FILES_MATCHING PATTERN "*.h")
+install(EXPORT AttoHotloadTargets FILE AttoHotloadConfig.cmake
+    NAMESPACE Atto:: DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/AttoHotload)
 
 include(CTest)
 if(BUILD_TESTING)
@@ -49,4 +63,9 @@ if(BUILD_TESTING)
         C_STANDARD 17 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
     target_link_libraries(atto_generation_interleaving_test PRIVATE atto_hotload)
     add_test(NAME atto_generation_interleaving_test COMMAND atto_generation_interleaving_test)
+    if(BUILD_SHARED_LIBS)
+        find_package(Python3 REQUIRED COMPONENTS Interpreter)
+        add_test(NAME atto_shared_ffi_smoke
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/shared_ffi_smoke.py" "$<TARGET_FILE:atto_hotload>")
+    endif()
 endif()

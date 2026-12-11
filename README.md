@@ -22,6 +22,13 @@ cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
 
+For Java FFM, .NET P/Invoke and Rust dynamic FFI, configure with
+`-DBUILD_SHARED_LIBS=ON`. With tests enabled, this requires Python 3 only to
+exercise the shared C ABI through ctypes; the library itself has no Python
+dependency. Install with `cmake --install build --config Release --prefix stage`.
+Native CMake consumers can use `find_package(AttoHotload CONFIG REQUIRED)`
+and link `Atto::atto_hotload`. The ABI and exports remain experimental.
+
 ## Scope and integration
 
 The native engine is intended for LLVM, Java (FFM/JNI), .NET (native interop), Forge, Rust and Cranelift. WASM uses portable mechanics and a host/module adapter; HDL shares the deployment contract where applicable. JavaScript and Mini do not depend on the native engine.
