@@ -1,5 +1,3 @@
-# src/migration
+# Quiescent actor-state transaction
 
-Transactional schema migration; no mutation of live old state before commit.
-
-Reserved for subsequent implementation; no runtime functionality is provided here yet.
+The cell owns a live byte arena, generation/schema metadata and a routing revision. Prepare clones the arena, freezes live writes and admits exactly one candidate. Abort discards only the candidate; commit swaps state and metadata within the caller's serialization boundary. Tickets are monotonically increasing per live cell and must never cross cells or survive cell destruction. The caller must check schema and protocol compatibility, own executable image leases, validate migration results, and drain all execution before prepare. No actual scheduler, code loading, external side-effect rollback, mailbox, cross-cell ticket authority, or concurrent access is implemented. The revision tracks publication, not ordinary writes. Capacity is unchanged during clone.
