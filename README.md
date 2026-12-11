@@ -28,6 +28,6 @@ The native engine is intended for LLVM, Java (FFM/JNI), .NET (native interop), F
 
 The extraction candidate is [atto-source.llvm#2145](https://github.com/atto-lang/atto-source.llvm/pull/2145). Shared deployment policy should remain aligned with atto-common-source and the language specification. Backend schedulers retain responsibility for safe points, active turns and suspended frames.
 
-This foundation intentionally implements only an ABI version query. Opaque types are provisional; no loader, arena allocator, lease manager, migration, bindings or formal proofs are implemented yet. No production hot-load claims are made.
+This foundation implements an ABI version query and an experimental, bounded, externally serialized generation ledger. No executable loader, arena allocator, migration, bindings or formal proofs are implemented yet. No production hot-load claims are made.
 
 Trusted native code is not sandboxed by an arena. Future image admission must authenticate artifacts before loading, avoid writable/executable data mappings, and prevent reclamation while any code or callback lease is live.
