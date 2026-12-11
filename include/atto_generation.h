@@ -18,11 +18,19 @@ typedef struct {
 
 /* Experimental bounded ledger. All calls on one registry MUST be externally
  * serialized, including acquisition and publication. Handles expire at registry
- * destruction; callers must not reuse them after that point. No executable
- * image ownership, authentication or state compatibility is implied. */
+ * destruction; callers must not reuse them after that point. Image handles are
+ * trusted host resources; authentication and compatibility remain external. */
 atto_generation_registry *atto_gen_create(void);
 atto_gen_status atto_gen_destroy(atto_generation_registry *r);
 atto_gen_status atto_gen_stage(atto_generation_registry *r, uint64_t *id);
+/* Transfer one unique, non-null host image handle on successful staging.
+ * The caller must not close it or register it in another registry. */
+atto_gen_status atto_gen_stage_image(atto_generation_registry *r, void *image, uint64_t *id);
+/* Borrow the handle only for the lifetime of this live lease. */
+atto_gen_status atto_gen_image_for_lease(atto_generation_registry *r, atto_gen_lease lease, void **image);
+/* Transfer the retired, unpinned image back to the caller for disposal.
+ * Failure leaves the output unchanged. Never invoke loader callbacks here. */
+atto_gen_status atto_gen_collect_image(atto_generation_registry *r, uint64_t id, void **image);
 atto_gen_status atto_gen_publish(atto_generation_registry *r, uint64_t id,
                                  uint64_t expected_epoch);
 atto_gen_status atto_gen_clear(atto_generation_registry *r, uint64_t expected_epoch);

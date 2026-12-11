@@ -3,7 +3,7 @@
 
 enum { GEN_CAP = 8, LEASE_CAP = 32 };
 enum { FREE = 0, READY, ACTIVE, RETIRING };
-typedef struct { uint64_t id; unsigned state, pins; } gen_slot;
+typedef struct { uint64_t id; unsigned state, pins; void *image; } gen_slot;
 typedef struct { uint64_t ticket; unsigned index; } lease_slot;
 struct atto_generation_registry {
     uint64_t last_id, last_ticket, epoch, active;
@@ -39,12 +39,46 @@ atto_gen_status atto_gen_stage(atto_generation_registry *r, uint64_t *id)
     if (r->last_id == UINT64_MAX) return ATTO_GEN_LIMIT;
     for (unsigned i = 0; i < GEN_CAP; ++i) {
         if (r->gens[i].state == FREE) {
-            r->gens[i] = (gen_slot){++r->last_id, READY, 0};
+            r->gens[i] = (gen_slot){++r->last_id, READY, 0, NULL};
             *id = r->last_id;
             return ATTO_GEN_OK;
         }
     }
     return ATTO_GEN_LIMIT;
+}
+
+atto_gen_status atto_gen_stage_image(atto_generation_registry *r, void *image, uint64_t *id)
+{
+    if (!r || !image || !id) return ATTO_GEN_INVALID;
+    for (unsigned i = 0; i < GEN_CAP; ++i)
+        if (r->gens[i].image == image) return ATTO_GEN_INVALID;
+    atto_gen_status s = atto_gen_stage(r, id);
+    if (s == ATTO_GEN_OK) find(r, *id)->image = image;
+    return s;
+}
+
+atto_gen_status atto_gen_image_for_lease(atto_generation_registry *r, atto_gen_lease lease, void **image)
+{
+    if (!r || !image || lease.owner != r || !lease.ticket) return ATTO_GEN_INVALID;
+    for (unsigned i = 0; i < LEASE_CAP; ++i) {
+        if (r->leases[i].ticket == lease.ticket) {
+            void *handle = r->gens[r->leases[i].index].image;
+            if (!handle) return ATTO_GEN_INVALID;
+            *image = handle;
+            return ATTO_GEN_OK;
+        }
+    }
+    return ATTO_GEN_STALE;
+}
+
+atto_gen_status atto_gen_collect_image(atto_generation_registry *r, uint64_t id, void **image)
+{
+    gen_slot *g = find(r, id);
+    if (!image || !g || g->state != RETIRING || !g->image) return ATTO_GEN_INVALID;
+    if (g->pins) return ATTO_GEN_BUSY;
+    *image = g->image;
+    *g = (gen_slot){0, FREE, 0, NULL};
+    return ATTO_GEN_OK;
 }
 
 atto_gen_status atto_gen_publish(atto_generation_registry *r, uint64_t id,
@@ -141,6 +175,7 @@ atto_gen_status atto_gen_collect(atto_generation_registry *r, uint64_t id)
     gen_slot *g = find(r, id);
     if (!g || g->state != RETIRING) return ATTO_GEN_INVALID;
     if (g->pins) return ATTO_GEN_BUSY;
-    *g = (gen_slot){0, FREE, 0};
+    if (g->image) return ATTO_GEN_INVALID;
+    *g = (gen_slot){0, FREE, 0, NULL};
     return ATTO_GEN_OK;
 }

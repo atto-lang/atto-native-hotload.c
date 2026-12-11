@@ -67,6 +67,18 @@ if(BUILD_TESTING)
     set_target_properties(atto_pinned_cell_test PROPERTIES C_STANDARD 17 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
     target_link_libraries(atto_pinned_cell_test PRIVATE atto_hotload)
     add_test(NAME atto_pinned_cell_test COMMAND atto_pinned_cell_test)
+    if(UNIX AND NOT EMSCRIPTEN)
+        add_library(atto_image_fixture_v1 MODULE tests/image_fixture.c)
+        add_library(atto_image_fixture_v2 MODULE tests/image_fixture.c)
+        target_compile_definitions(atto_image_fixture_v1 PRIVATE ATTO_FIXTURE_DELTA=1)
+        target_compile_definitions(atto_image_fixture_v2 PRIVATE ATTO_FIXTURE_DELTA=10)
+        add_executable(atto_image_test tests/image_test.c)
+        set_target_properties(atto_image_test atto_image_fixture_v1 atto_image_fixture_v2
+            PROPERTIES C_STANDARD 17 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
+        target_link_libraries(atto_image_test PRIVATE atto_hotload ${CMAKE_DL_LIBS})
+        add_test(NAME atto_image_test COMMAND atto_image_test
+            "$<TARGET_FILE:atto_image_fixture_v1>" "$<TARGET_FILE:atto_image_fixture_v2>")
+    endif()
     if(BUILD_SHARED_LIBS)
         find_package(Python3 REQUIRED COMPONENTS Interpreter)
         add_test(NAME atto_shared_ffi_smoke
