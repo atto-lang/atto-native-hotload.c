@@ -1,0 +1,3 @@
+# Generation ledger
+
+Experimental bounded C17 lifecycle: READY -> ACTIVE -> READY (retained for rollback) -> RETIRING -> FREE. Publication and clear require an expected routing epoch. Acquiring the active generation creates a unique ticket scoped to the registry lifetime. Retirement forbids republishing and collection requires zero pins. All operations must be serialized by the caller; this is not yet a concurrent implementation. The registry owns metadata only, not executable images. A collected ID is never reused within one registry. No artifact compatibility or authentication claims are made. Capacity: 8 generations, 32 live leases. Destroy requires every generation to have been collected.
