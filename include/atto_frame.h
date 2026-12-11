@@ -7,19 +7,26 @@ extern "C" {
 
 typedef struct atto_frame atto_frame;
 typedef enum { ATTO_FRAME_IDLE = 0, ATTO_FRAME_RUNNING, ATTO_FRAME_SUSPENDED } atto_frame_phase;
+typedef struct {
+    const atto_generation_registry *owner;
+    uint64_t incarnation, transition;
+} atto_frame_token;
+typedef struct { atto_frame_token token; uint64_t generation; } atto_frame_state;
 /* Experimental serialized frame adapter. The registry must outlive every
- * frame, including idle frames. All registry and frame calls must share
- * external serialization. A frame owns one opaque ledger lease while live.
- * No executable mappings or actual scheduler callbacks are owned here.
- * Finish/cancel_complete are called only after all execution and cleanup
- * using the pinned generation have stopped. Not a cancellation request. */
+ * frame, including idle frames. All calls share external serialization.
+ * Tokens expire at registry destruction. Callbacks must not dereference a
+ * destroyed frame. Tokens fence old incarnations and old suspension cycles;
+ * they are not authentication or a substitute for scheduler synchronization.
+ * Successful begin/suspend/resume returns a fresh token. Finish and
+ * cancel_complete require the current token and completed execution/cleanup,
+ * not merely a cancellation request. No executable mapping is owned here. */
 atto_frame *atto_frame_create(atto_generation_registry *registry);
 atto_gen_status atto_frame_destroy(atto_frame *frame);
-atto_gen_status atto_frame_begin(atto_frame *frame, uint64_t *generation);
-atto_gen_status atto_frame_suspend(atto_frame *frame);
-atto_gen_status atto_frame_resume(atto_frame *frame, uint64_t *generation);
-atto_gen_status atto_frame_finish(atto_frame *frame);
-atto_gen_status atto_frame_cancel_complete(atto_frame *frame);
+atto_gen_status atto_frame_begin(atto_frame *frame, atto_frame_state *out);
+atto_gen_status atto_frame_suspend(atto_frame *frame, atto_frame_token token, atto_frame_state *out);
+atto_gen_status atto_frame_resume(atto_frame *frame, atto_frame_token token, atto_frame_state *out);
+atto_gen_status atto_frame_finish(atto_frame *frame, atto_frame_token token);
+atto_gen_status atto_frame_cancel_complete(atto_frame *frame, atto_frame_token token);
 atto_gen_status atto_frame_snapshot(const atto_frame *frame, atto_frame_phase *phase, uint64_t *generation);
 #ifdef __cplusplus
 }
