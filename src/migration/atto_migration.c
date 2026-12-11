@@ -5,7 +5,7 @@ struct atto_actor_cell {
     atto_arena *live, *candidate;
     uint64_t generation, schema, revision;
     uint64_t next_generation, next_schema, last_ticket;
-    int failed;
+    int failed, dispatching;
     atto_generation_registry *registry;
     atto_gen_lease live_pin, candidate_pin;
 };
@@ -47,7 +47,7 @@ atto_actor_cell *atto_cell_create_pinned(atto_generation_registry *registry,
 atto_mig_status atto_cell_destroy(atto_actor_cell *c)
 {
     if (!c) return ATTO_MIG_INVALID;
-    if (c->candidate) return ATTO_MIG_BUSY;
+    if (c->candidate || c->dispatching) return ATTO_MIG_BUSY;
     if (c->registry && atto_gen_release(c->registry, c->live_pin) != ATTO_GEN_OK)
         return ATTO_MIG_FAILED;
     atto_arena_destroy(c->live);
@@ -86,7 +86,7 @@ atto_mig_status atto_mig_prepare(atto_actor_cell *c, uint64_t expected_revision,
                                  atto_mig_ticket *ticket)
 {
     if (!c || !generation || !schema || !ticket) return ATTO_MIG_INVALID;
-    if (c->candidate) return ATTO_MIG_BUSY;
+    if (c->candidate || c->dispatching) return ATTO_MIG_BUSY;
     if (expected_revision != c->revision) return ATTO_MIG_STALE;
     if (c->revision == UINT64_MAX || c->last_ticket == UINT64_MAX)
         return ATTO_MIG_LIMIT;
@@ -167,4 +167,19 @@ atto_mig_status atto_mig_abort(atto_actor_cell *c, atto_mig_ticket ticket)
     atto_arena_destroy(c->candidate);
     c->candidate = NULL;
     return ATTO_MIG_OK;
+}
+
+atto_mig_status atto_cell_dispatch(atto_actor_cell *c, uint64_t expected_schema,
+                                   atto_dispatch_fn callback, void *context)
+{
+    if (!c || !c->registry || !expected_schema || !callback) return ATTO_MIG_INVALID;
+    if (c->candidate || c->dispatching) return ATTO_MIG_BUSY;
+    if (c->schema != expected_schema) return ATTO_MIG_STALE;
+    void *image = NULL;
+    if (atto_gen_image_for_lease(c->registry, c->live_pin, &image) != ATTO_GEN_OK)
+        return ATTO_MIG_INVALID;
+    c->dispatching = 1;
+    atto_mig_status status = callback(image, c, context);
+    c->dispatching = 0;
+    return status;
 }

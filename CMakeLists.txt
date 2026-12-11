@@ -89,6 +89,11 @@ if(BUILD_TESTING)
         target_link_libraries(atto_image_test PRIVATE atto_hotload ${CMAKE_DL_LIBS})
         add_test(NAME atto_image_test COMMAND atto_image_test
             "$<TARGET_FILE:atto_image_fixture_v1>" "$<TARGET_FILE:atto_image_fixture_v2>")
+        add_executable(atto_dispatch_test tests/dispatch_test.c)
+        set_target_properties(atto_dispatch_test PROPERTIES C_STANDARD 17 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
+        target_link_libraries(atto_dispatch_test PRIVATE atto_hotload ${CMAKE_DL_LIBS})
+        add_test(NAME atto_dispatch_test COMMAND atto_dispatch_test
+            "$<TARGET_FILE:atto_image_fixture_v1>" "$<TARGET_FILE:atto_image_fixture_v2>")
     endif()
     if(BUILD_SHARED_LIBS)
         find_package(Python3 REQUIRED COMPONENTS Interpreter)
