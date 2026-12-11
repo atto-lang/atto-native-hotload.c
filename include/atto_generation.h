@@ -16,9 +16,10 @@ typedef struct {
     uint64_t ticket;
 } atto_gen_lease;
 
-/* Experimental bounded ledger. All calls on one registry MUST be externally
- * serialized, including acquisition and publication. Handles expire at registry
- * destruction; callers must not reuse them after that point. Image handles are
+/* Experimental bounded ledger. Registry operations are internally serialized.
+ * Destroy requires exclusive lifetime ownership: no concurrent or future calls.
+ * Lease use/release must be coordinated by its owner; handles expire on destruction.
+ * No fairness, bounded wait or hard-real-time guarantee. Image handles are
  * trusted host resources; authentication and compatibility remain external. */
 atto_generation_registry *atto_gen_create(void);
 atto_gen_status atto_gen_destroy(atto_generation_registry *r);
