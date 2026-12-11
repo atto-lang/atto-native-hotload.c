@@ -3,12 +3,18 @@ on:
   pull_request:
     paths:
       - 'formal/suspended-frame-lease-v1.smt2'
+      - 'formal/frame-token-v1.smt2'
+      - 'src/generation/atto_frame.c'
+      - 'include/atto_frame.h'
       - '.github/workflows/suspended-frame-formal.yml'
       - 'src/generation/**'
       - 'include/atto_generation.h'
   push:
     paths:
       - 'formal/suspended-frame-lease-v1.smt2'
+      - 'formal/frame-token-v1.smt2'
+      - 'src/generation/atto_frame.c'
+      - 'include/atto_frame.h'
       - '.github/workflows/suspended-frame-formal.yml'
       - 'src/generation/**'
       - 'include/atto_generation.h'
@@ -36,3 +42,6 @@ jobs:
           result="$(z3 formal/suspended-frame-lease-v1.smt2)"
           printf '%s\n' "$result"
           test "$(printf '%s\n' "$result" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
+          tokens="$(z3 formal/frame-token-v1.smt2)"
+          printf '%s\n' "$tokens"
+          test "$(printf '%s\n' "$tokens" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
