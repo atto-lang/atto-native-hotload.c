@@ -67,5 +67,9 @@ if(BUILD_TESTING)
         find_package(Python3 REQUIRED COMPONENTS Interpreter)
         add_test(NAME atto_shared_ffi_smoke
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/shared_ffi_smoke.py" "$<TARGET_FILE:atto_hotload>")
+        add_test(NAME atto_arena_ffi_model
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/arena_ffi_model.py" "$<TARGET_FILE:atto_hotload>")
+        add_test(NAME atto_arena_ffi_model_optimized
+            COMMAND "${Python3_EXECUTABLE}" -O "${CMAKE_CURRENT_SOURCE_DIR}/tests/arena_ffi_model.py" "$<TARGET_FILE:atto_hotload>")
     endif()
 endif()
