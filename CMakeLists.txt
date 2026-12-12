@@ -52,6 +52,11 @@ if(BUILD_TESTING)
         C_STANDARD 17 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
     target_link_libraries(atto_derived_owned_test PRIVATE atto_hotload)
     add_test(NAME atto_derived_owned_test COMMAND atto_derived_owned_test)
+    add_executable(atto_generation_capacity_test tests/generation_capacity_test.c)
+    set_target_properties(atto_generation_capacity_test PROPERTIES
+        C_STANDARD 17 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
+    target_link_libraries(atto_generation_capacity_test PRIVATE atto_hotload)
+    add_test(NAME atto_generation_capacity_test COMMAND atto_generation_capacity_test)
     add_executable(atto_generation_interleaving_test tests/generation_interleaving_test.c)
     set_target_properties(atto_generation_interleaving_test PROPERTIES
         C_STANDARD 17 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
