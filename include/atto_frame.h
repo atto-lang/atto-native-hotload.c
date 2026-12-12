@@ -26,6 +26,12 @@ atto_gen_status atto_frame_begin(atto_frame *frame, atto_frame_state *out);
 atto_gen_status atto_frame_suspend(atto_frame *frame, atto_frame_token token, atto_frame_state *out);
 atto_gen_status atto_frame_resume(atto_frame *frame, atto_frame_token token, atto_frame_state *out);
 atto_gen_status atto_frame_finish(atto_frame *frame, atto_frame_token token);
+/* Cooperative, idempotent request scoped to the current incarnation. The
+ * current transition token is required for both request and observation.
+ * The flag survives suspend/resume and never releases the lease. It does not
+ * prohibit guest cleanup or natural completion; the scheduler owns that policy. */
+atto_gen_status atto_frame_request_cancel(atto_frame *frame, atto_frame_token token);
+atto_gen_status atto_frame_cancel_requested(const atto_frame *frame, atto_frame_token token, int *out);
 atto_gen_status atto_frame_cancel_complete(atto_frame *frame, atto_frame_token token);
 /* Synchronous borrowed access while the current frame is running. The
  * visitor must not reenter, suspend, retain the resource, or release the frame. */

@@ -6,6 +6,7 @@ struct atto_frame {
     atto_gen_lease lease;
     uint64_t generation, transition;
     atto_frame_phase phase;
+    int cancel_requested;
 };
 
 atto_frame *atto_frame_create(atto_generation_registry *registry)
@@ -46,6 +47,7 @@ atto_gen_status atto_frame_begin(atto_frame *f, atto_frame_state *out)
     if (s != ATTO_GEN_OK) return s;
     f->transition = 1;
     f->phase = ATTO_FRAME_RUNNING;
+    f->cancel_requested = 0;
     *out = state(f);
     return ATTO_GEN_OK;
 }
@@ -83,6 +85,7 @@ static atto_gen_status release_frame(atto_frame *f)
     f->generation = 0;
     f->transition = 0;
     f->phase = ATTO_FRAME_IDLE;
+    f->cancel_requested = 0;
     return ATTO_GEN_OK;
 }
 
@@ -92,6 +95,21 @@ atto_gen_status atto_frame_finish(atto_frame *f, atto_frame_token token)
     if (s != ATTO_GEN_OK) return s;
     if (f->phase != ATTO_FRAME_RUNNING) return ATTO_GEN_INVALID;
     return release_frame(f);
+}
+
+atto_gen_status atto_frame_request_cancel(atto_frame *f, atto_frame_token token)
+{
+    atto_gen_status s = validate(f, token);
+    if (s == ATTO_GEN_OK) f->cancel_requested = 1;
+    return s;
+}
+
+atto_gen_status atto_frame_cancel_requested(const atto_frame *f, atto_frame_token token, int *out)
+{
+    if (!out) return ATTO_GEN_INVALID;
+    atto_gen_status s = validate(f, token);
+    if (s == ATTO_GEN_OK) *out = f->cancel_requested;
+    return s;
 }
 
 atto_gen_status atto_frame_cancel_complete(atto_frame *f, atto_frame_token token)

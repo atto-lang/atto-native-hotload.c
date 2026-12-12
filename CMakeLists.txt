@@ -68,6 +68,12 @@ if(BUILD_TESTING)
     target_link_libraries(atto_frame_owned_test PRIVATE atto_hotload)
     add_test(NAME atto_frame_owned_test COMMAND atto_frame_owned_test)
     if(UNIX)
+        add_executable(atto_pool_cancel_test tests/pool_cancel_test.c)
+        set_target_properties(atto_pool_cancel_test PROPERTIES
+            C_STANDARD 17 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
+        target_link_libraries(atto_pool_cancel_test PRIVATE atto_hotload)
+        add_test(NAME atto_pool_cancel_test COMMAND atto_pool_cancel_test)
+        set_tests_properties(atto_pool_cancel_test PROPERTIES TIMEOUT 60)
         add_executable(atto_pool_disposal_test tests/pool_disposal_test.c)
         set_target_properties(atto_pool_disposal_test PROPERTIES
             C_STANDARD 17 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)

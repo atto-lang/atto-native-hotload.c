@@ -133,6 +133,19 @@ atto_gen_status atto_pool_resume(atto_frame_pool *p, atto_frame_handle h, atto_f
 { FRAME_CALL(atto_frame_resume(a->frame,t,out)); }
 atto_gen_status atto_pool_finish(atto_frame_pool *p, atto_frame_handle h, atto_frame_token t)
 { FRAME_CALL(atto_frame_finish(a->frame,t)); }
+/* Request and observation are the only frame operations admitted while a
+ * visitor executes. They never change phase, token, frame or image lifetime. */
+#define CANCEL_CALL(expr) do { \
+    if (!p || h.owner != p || !h.id) return ATTO_GEN_INVALID; \
+    lock(&p->mutex); slot *a = find(p,h.id); \
+    atto_gen_status s = a ? (expr) : ATTO_GEN_STALE; \
+    unlock(&p->mutex); return s; \
+} while (0)
+
+atto_gen_status atto_pool_request_cancel(atto_frame_pool *p, atto_frame_handle h, atto_frame_token t)
+{ CANCEL_CALL(atto_frame_request_cancel(a->frame,t)); }
+atto_gen_status atto_pool_cancel_requested(atto_frame_pool *p, atto_frame_handle h, atto_frame_token t, int *out)
+{ CANCEL_CALL(atto_frame_cancel_requested(a->frame,t,out)); }
 atto_gen_status atto_pool_cancel_complete(atto_frame_pool *p, atto_frame_handle h, atto_frame_token t)
 { FRAME_CALL(atto_frame_cancel_complete(a->frame,t)); }
 atto_gen_status atto_pool_snapshot(atto_frame_pool *p, atto_frame_handle h, atto_frame_phase *phase, uint64_t *generation)

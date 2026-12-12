@@ -10,7 +10,7 @@ typedef struct { const atto_frame_pool *owner; uint64_t id; } atto_frame_handle;
  * operations. Handles are non-reusable within one pool lifetime. Callbacks
  * use handles, not frame addresses. The pool itself must outlive all calls,
  * including queued callbacks; destroy requires external quiescence. No
- * scheduler, cancellation request or hard real-time guarantee. */
+ * scheduler or hard real-time guarantee. */
 atto_frame_pool *atto_pool_create(void);
 atto_gen_status atto_pool_destroy(atto_frame_pool *p);
 atto_gen_status atto_pool_stage(atto_frame_pool *p, uint64_t *id);
@@ -32,10 +32,17 @@ atto_gen_status atto_pool_begin(atto_frame_pool *p, atto_frame_handle h, atto_fr
 atto_gen_status atto_pool_suspend(atto_frame_pool *p, atto_frame_handle h, atto_frame_token t, atto_frame_state *out);
 atto_gen_status atto_pool_resume(atto_frame_pool *p, atto_frame_handle h, atto_frame_token t, atto_frame_state *out);
 atto_gen_status atto_pool_finish(atto_frame_pool *p, atto_frame_handle h, atto_frame_token t);
+/* A cooperative request is not completion. Both request and observation
+ * may run during guest execution, even from the visitor itself. They require
+ * the current token; stale/foreign tokens cannot affect another incarnation.
+ * Neither operation changes the phase or releases an executable lease. */
+atto_gen_status atto_pool_request_cancel(atto_frame_pool *p, atto_frame_handle h, atto_frame_token t);
+atto_gen_status atto_pool_cancel_requested(atto_frame_pool *p, atto_frame_handle h, atto_frame_token t, int *out);
 atto_gen_status atto_pool_cancel_complete(atto_frame_pool *p, atto_frame_handle h, atto_frame_token t);
 /* The visitor runs outside the mutex, while the frame's existing lease
- * remains pinned. All frame operations on this handle return BUSY during
- * the call, including completed cancellation; other handles can progress.
+ * remains pinned. Except for cancellation request and observation, frame
+ * operations on this handle return BUSY during the call, including completed
+ * cancellation; other handles can progress.
  * The visitor must return normally, never retain the borrowed resource,
  * and never destroy the pool. Thread cancellation/longjmp are unsupported. */
 atto_gen_status atto_pool_visit_owned(atto_frame_pool *p, atto_frame_handle h, atto_frame_token t,
