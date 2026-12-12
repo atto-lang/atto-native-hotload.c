@@ -31,13 +31,13 @@ internal static class CheckedPoolSmoke
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
     private static extern int atto_pool_collect(IntPtr p, ulong id);
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
-    private static extern int atto_pool_open(IntPtr p, out Handle h);
+    private static extern int atto_pool_open(IntPtr p, ref Handle h);
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
     private static extern int atto_pool_close(IntPtr p, Handle h);
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
-    private static extern int atto_pool_begin(IntPtr p, Handle h, out State state);
+    private static extern int atto_pool_begin(IntPtr p, Handle h, ref State state);
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
-    private static extern int atto_pool_suspend(IntPtr p, Handle h, Token t, out State state);
+    private static extern int atto_pool_suspend(IntPtr p, Handle h, Token t, ref State state);
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
     private static extern int atto_pool_resume(IntPtr p, Handle h, Token t, ref State state);
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
@@ -79,21 +79,25 @@ internal static class CheckedPoolSmoke
             Check(atto_pool_stage_checked_owned_v1(p, a, drop, ref bad, ref old) == 1 && old == 999, "reject");
             Check(atto_pool_stage_checked_owned_v1(p, a, drop, ref d, ref old) == 0, "stage old");
             Check(atto_pool_publish(p, old, 0) == 0, "publish old");
-            Check(atto_pool_open(p, out Handle h) == 0, "open");
-            Check(atto_pool_begin(p, h, out State x) == 0 && x.Generation == old, "begin old");
-            Check(atto_pool_suspend(p, h, x.Token, out State s) == 0, "suspend");
+            Handle h = new Handle { Owner = IntPtr.Zero, Id = 0 };
+            State x = new State { Token = new Token { Owner = IntPtr.Zero, Incarnation = 0, Transition = 0 }, Generation = 0 };
+            State s = x;
+            Check(atto_pool_open(p, ref h) == 0 && h.Owner == p && h.Id != 0, "open");
+            Check(atto_pool_begin(p, h, ref x) == 0 && x.Generation == old &&
+                x.Token.Owner != IntPtr.Zero && x.Token.Incarnation != 0 && x.Token.Transition != 0, "begin old");
+            Check(atto_pool_suspend(p, h, x.Token, ref s) == 0, "suspend");
             Check(atto_pool_stage_checked_owned_v1(p, b, drop, ref d, ref next) == 0, "stage new");
             Check(atto_pool_publish(p, next, 1) == 0 && atto_pool_retire(p, old) == 0, "cutover");
             Check(atto_pool_collect(p, old) == 3 && Marshal.ReadInt64(a, 8) == 0, "pin");
-            State resumed = default;
-            Check(atto_pool_resume(p, h, x.Token, ref resumed) == 2, "stale token");
+            State resumed = new State { Token = s.Token, Generation = 999 };
+            Check(atto_pool_resume(p, h, x.Token, ref resumed) == 2 && resumed.Generation == 999, "stale token");
             Check(atto_pool_resume(p, h, s.Token, ref resumed) == 0 && resumed.Generation == old, "resume");
             Check(atto_pool_visit_owned(p, h, resumed.Token, visit, seen) == 0 && Marshal.ReadInt64(seen) == 1, "visit old");
             Check(atto_pool_finish(p, h, resumed.Token) == 0, "finish old");
             Check(atto_pool_collect(p, old) == 5 && atto_pool_collect(p, old) == 0 &&
                 Marshal.ReadInt64(a, 8) == 2, "retry old");
             Check(atto_pool_collect(p, old) == 1, "duplicate collection");
-            Check(atto_pool_begin(p, h, out x) == 0 && x.Generation == next, "begin new");
+            Check(atto_pool_begin(p, h, ref x) == 0 && x.Generation == next, "begin new");
             Check(atto_pool_visit_owned(p, h, x.Token, visit, seen) == 0 && Marshal.ReadInt64(seen) == 2, "visit new");
             Check(atto_pool_finish(p, h, x.Token) == 0 && atto_pool_close(p, h) == 0, "close");
             Check(atto_pool_clear(p, 2) == 0 && atto_pool_retire(p, next) == 0, "retire new");
