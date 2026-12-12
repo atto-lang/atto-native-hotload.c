@@ -6,16 +6,21 @@ extern "C" {
 #endif
 typedef struct atto_frame_pool atto_frame_pool;
 typedef struct { const atto_frame_pool *owner; uint64_t id; } atto_frame_handle;
-/* Experimental synchronized pool. One mutex serializes all registry and frame
+/* Experimental synchronized pool. One mutex coordinates all registry and frame
  * operations. Handles are non-reusable within one pool lifetime. Callbacks
  * use handles, not frame addresses. The pool itself must outlive all calls,
  * including queued callbacks; destroy requires external quiescence. No
  * scheduler or hard real-time guarantee. */
 atto_frame_pool *atto_pool_create(void);
+/* Checked pool admits only compatible managed images. Baseline is copied;
+ * raw staging is rejected. Same-schema synchronous profile only. */
+atto_frame_pool *atto_pool_create_checked_v1(const atto_image_descriptor_v1 *baseline);
+atto_gen_status atto_pool_stage_checked_owned_v1(atto_frame_pool *p, void *resource,
+    atto_gen_dispose_fn disposer, const atto_image_descriptor_v1 *descriptor, uint64_t *id);
 atto_gen_status atto_pool_destroy(atto_frame_pool *p);
 atto_gen_status atto_pool_stage(atto_frame_pool *p, uint64_t *id);
 /* Ownership and retry contract as atto_gen_stage_owned. Unlike the bare
- * ledger, the pool calls disposers outside its lock. Disposers may call pool
+ * ledger's old serialized prototype, the pool calls disposers outside its lock. Disposers may call pool
  * operations but must return normally and must not destroy the pool. Separate
  * generations may dispose concurrently; callbacks must synchronize shared
  * state. The disposing generation stays reserved (including its resource
