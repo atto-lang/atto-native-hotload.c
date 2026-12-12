@@ -6,6 +6,7 @@ on:
       - 'formal/derived-lease-v1.smt2'
       - 'formal/pin-accounting-v1.smt2'
       - 'formal/unified-ownership-v1.smt2'
+      - 'formal/checked-pool-v1.smt2'
       - 'formal/frame-token-v1.smt2'
       - 'formal/frame-pool-handle-v1.smt2'
       - 'formal/owned-resource-v1.smt2'
@@ -25,6 +26,7 @@ on:
       - 'formal/derived-lease-v1.smt2'
       - 'formal/pin-accounting-v1.smt2'
       - 'formal/unified-ownership-v1.smt2'
+      - 'formal/checked-pool-v1.smt2'
       - 'formal/frame-token-v1.smt2'
       - 'formal/frame-pool-handle-v1.smt2'
       - 'formal/owned-resource-v1.smt2'
@@ -89,3 +91,6 @@ jobs:
           ownership="$(z3 formal/unified-ownership-v1.smt2)"
           printf '%s\n' "$ownership"
           test "$(printf '%s\n' "$ownership" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
+          checked="$(z3 formal/checked-pool-v1.smt2)"
+          printf '%s\n' "$checked"
+          test "$(printf '%s\n' "$checked" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
