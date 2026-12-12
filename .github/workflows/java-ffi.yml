@@ -1,0 +1,30 @@
+name: JVM foreign ABI smoke (not guest deployment)
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  java-ffi:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact head
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+      - uses: graalvm/setup-graalvm@27b360dbb857524eaf0b4c4cef364d38e5b4f173
+        with:
+          version: '25.3'
+          java-version: '25'
+          distribution: graalvm
+      - run: cmake -S . -B build -DBUILD_SHARED_LIBS=ON -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --config Release
+      - name: JVM FFM smoke
+        run: |
+          javac -d build bindings/java/SharedArenaSmoke.java
+          java --enable-native-access=ALL-UNNAMED -cp build SharedArenaSmoke "$PWD/build/libatto_hotload.so"

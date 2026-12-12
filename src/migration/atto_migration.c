@@ -5,7 +5,9 @@ struct atto_actor_cell {
     atto_arena *live, *candidate;
     uint64_t generation, schema, revision;
     uint64_t next_generation, next_schema, last_ticket;
-    int failed;
+    int failed, dispatching;
+    atto_generation_registry *registry;
+    atto_gen_lease live_pin, candidate_pin;
 };
 
 static atto_mig_status arena_status(atto_arena_status s)
@@ -27,10 +29,27 @@ atto_actor_cell *atto_cell_create(uint64_t generation, uint64_t schema,
     return c;
 }
 
+atto_actor_cell *atto_cell_create_pinned(atto_generation_registry *registry,
+                                        uint64_t generation, uint64_t schema,
+                                        const atto_arena *initial)
+{
+    if (!registry) return NULL;
+    atto_actor_cell *c = atto_cell_create(generation, schema, initial);
+    if (!c) return NULL;
+    if (atto_gen_pin_for_schema(registry, generation, schema, &c->live_pin) != ATTO_GEN_OK) {
+        atto_cell_destroy(c);
+        return NULL;
+    }
+    c->registry = registry;
+    return c;
+}
+
 atto_mig_status atto_cell_destroy(atto_actor_cell *c)
 {
     if (!c) return ATTO_MIG_INVALID;
-    if (c->candidate) return ATTO_MIG_BUSY;
+    if (c->candidate || c->dispatching) return ATTO_MIG_BUSY;
+    if (c->registry && atto_gen_release(c->registry, c->live_pin) != ATTO_GEN_OK)
+        return ATTO_MIG_FAILED;
     atto_arena_destroy(c->live);
     free(c);
     return ATTO_MIG_OK;
@@ -67,12 +86,19 @@ atto_mig_status atto_mig_prepare(atto_actor_cell *c, uint64_t expected_revision,
                                  atto_mig_ticket *ticket)
 {
     if (!c || !generation || !schema || !ticket) return ATTO_MIG_INVALID;
-    if (c->candidate) return ATTO_MIG_BUSY;
+    if (c->candidate || c->dispatching) return ATTO_MIG_BUSY;
     if (expected_revision != c->revision) return ATTO_MIG_STALE;
     if (c->revision == UINT64_MAX || c->last_ticket == UINT64_MAX)
         return ATTO_MIG_LIMIT;
     atto_arena *copy = atto_arena_clone(c->live);
     if (!copy) return ATTO_MIG_LIMIT;
+    if (c->registry) {
+        atto_gen_status pin = atto_gen_pin_for_schema(c->registry, generation, schema, &c->candidate_pin);
+        if (pin != ATTO_GEN_OK) {
+            atto_arena_destroy(copy);
+            return pin == ATTO_GEN_LIMIT ? ATTO_MIG_LIMIT : ATTO_MIG_INVALID;
+        }
+    }
     c->candidate = copy;
     c->next_generation = generation;
     c->next_schema = schema;
@@ -115,6 +141,12 @@ atto_mig_status atto_mig_commit(atto_actor_cell *c, atto_mig_ticket ticket)
     atto_mig_status s = validate(c, ticket);
     if (s != ATTO_MIG_OK) return s;
     if (c->failed) return ATTO_MIG_FAILED;
+    if (c->registry) {
+        if (atto_gen_release(c->registry, c->live_pin) != ATTO_GEN_OK)
+            return ATTO_MIG_FAILED;
+        c->live_pin = c->candidate_pin;
+        c->candidate_pin = (atto_gen_lease){0};
+    }
     atto_arena *old = c->live;
     c->live = c->candidate;
     c->candidate = NULL;
@@ -129,7 +161,25 @@ atto_mig_status atto_mig_abort(atto_actor_cell *c, atto_mig_ticket ticket)
 {
     atto_mig_status s = validate(c, ticket);
     if (s != ATTO_MIG_OK) return s;
+    if (c->registry && atto_gen_release(c->registry, c->candidate_pin) != ATTO_GEN_OK)
+        return ATTO_MIG_FAILED;
+    c->candidate_pin = (atto_gen_lease){0};
     atto_arena_destroy(c->candidate);
     c->candidate = NULL;
     return ATTO_MIG_OK;
+}
+
+atto_mig_status atto_cell_dispatch(atto_actor_cell *c, uint64_t expected_schema,
+                                   atto_dispatch_fn callback, void *context)
+{
+    if (!c || !c->registry || !expected_schema || !callback) return ATTO_MIG_INVALID;
+    if (c->candidate || c->dispatching) return ATTO_MIG_BUSY;
+    if (c->schema != expected_schema) return ATTO_MIG_STALE;
+    void *image = NULL;
+    if (atto_gen_image_for_lease(c->registry, c->live_pin, &image) != ATTO_GEN_OK)
+        return ATTO_MIG_INVALID;
+    c->dispatching = 1;
+    atto_mig_status status = callback(image, c, context);
+    c->dispatching = 0;
+    return status;
 }
