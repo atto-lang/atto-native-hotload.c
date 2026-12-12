@@ -8,6 +8,7 @@ on:
       - 'formal/unified-ownership-v1.smt2'
       - 'formal/checked-pool-v1.smt2'
       - 'formal/loader-refcount-v1.smt2'
+      - 'formal/reentrant-disposal-v1.smt2'
       - 'formal/frame-token-v1.smt2'
       - 'formal/frame-pool-handle-v1.smt2'
       - 'formal/owned-resource-v1.smt2'
@@ -29,6 +30,7 @@ on:
       - 'formal/unified-ownership-v1.smt2'
       - 'formal/checked-pool-v1.smt2'
       - 'formal/loader-refcount-v1.smt2'
+      - 'formal/reentrant-disposal-v1.smt2'
       - 'formal/frame-token-v1.smt2'
       - 'formal/frame-pool-handle-v1.smt2'
       - 'formal/owned-resource-v1.smt2'
@@ -99,3 +101,6 @@ jobs:
           loader="$(z3 formal/loader-refcount-v1.smt2)"
           printf '%s\n' "$loader"
           test "$(printf '%s\n' "$loader" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
+          reentrant="$(z3 formal/reentrant-disposal-v1.smt2)"
+          printf '%s\n' "$reentrant"
+          test "$(printf '%s\n' "$reentrant" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
