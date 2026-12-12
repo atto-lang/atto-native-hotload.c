@@ -2,10 +2,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-/* Exhaust all order-preserving schedules of two four-step readers and a
+/* Exhaust all order-preserving schedules of two five-step readers and a
  * four-step publisher. Each ledger call is serialized by the scheduler;
  * this models suspended holders, not unsynchronized parallel C calls. */
-enum { CLIENTS = 3, PER_CLIENT = 4, STEPS = CLIENTS * PER_CLIENT };
+enum { CLIENTS = 3, READER_STEPS = 5, WRITER_STEPS = 4,
+       STEPS = 2 * READER_STEPS + WRITER_STEPS };
 static unsigned schedule[STEPS], used[CLIENTS];
 static unsigned long schedules, checks;
 #define CHECK(x) do { ++checks; if (!(x)) { fprintf(stderr, "schedule %lu line %d: %s\n", schedules, __LINE__, #x); exit(EXIT_FAILURE); } } while (0)
@@ -15,7 +16,7 @@ static void replay(void)
     atto_generation_registry *r = atto_gen_create();
     uint64_t old, next, active, epoch, actual, observed;
     uint64_t held[2] = {0, 0};
-    atto_gen_lease lease[2] = {{0}, {0}};
+    atto_gen_lease lease[2] = {{0}, {0}}, derived[2] = {{0}, {0}};
     unsigned pc[CLIENTS] = {0};
     unsigned retiring = 0, collected = 0;
     CHECK(r != NULL);
@@ -32,18 +33,25 @@ static void replay(void)
                 CHECK(held[c] == active);
                 break;
             case 1:
-                /* A suspended old-generation holder prevents collection. */
+                /* Derive from the admitted generation, never the current route. */
+                CHECK(atto_gen_retain(r, lease[c], &derived[c], &actual) == ATTO_GEN_OK);
+                CHECK(actual == held[c] && derived[c].ticket != lease[c].ticket);
+                break;
+            case 2:
+                CHECK(atto_gen_release(r, lease[c]) == ATTO_GEN_OK);
+                CHECK(atto_gen_retain(r, lease[c], &lease[c], &actual) == ATTO_GEN_STALE);
+                break;
+            case 3:
+                /* The child alone keeps the generation alive after parent release. */
                 if (held[c] == old && retiring) {
                     CHECK(!collected);
                     CHECK(atto_gen_collect(r, old) == ATTO_GEN_BUSY);
                 }
-                break;
-            case 2:
-                CHECK(atto_gen_release(r, lease[c]) == ATTO_GEN_OK);
+                CHECK(atto_gen_release(r, derived[c]) == ATTO_GEN_OK);
                 held[c] = 0;
                 break;
-            case 3:
-                CHECK(atto_gen_release(r, lease[c]) == ATTO_GEN_STALE);
+            case 4:
+                CHECK(atto_gen_release(r, derived[c]) == ATTO_GEN_STALE);
                 break;
             }
         } else {
@@ -84,7 +92,7 @@ static void enumerate(unsigned depth)
 {
     if (depth == STEPS) { replay(); return; }
     for (unsigned c = 0; c < CLIENTS; ++c) {
-        if (used[c] == PER_CLIENT) continue;
+        if (used[c] == (c < 2 ? READER_STEPS : WRITER_STEPS)) continue;
         schedule[depth] = c; ++used[c];
         enumerate(depth + 1);
         --used[c];
@@ -93,7 +101,7 @@ static void enumerate(unsigned depth)
 int main(void)
 {
     enumerate(0);
-    CHECK(schedules == 34650UL);
+    CHECK(schedules == 252252UL);
     printf("serialized lease schedules: %lu; assertions: %lu\n", schedules, checks);
     return EXIT_SUCCESS;
 }
