@@ -30,6 +30,13 @@ atto_gen_status atto_gen_current(const atto_generation_registry *r,
                                  uint64_t *id, uint64_t *epoch);
 atto_gen_status atto_gen_acquire(atto_generation_registry *r,
                                  atto_gen_lease *lease, uint64_t *id);
+/* Derive an independent lease from a live lease, even after publication has
+ * moved on or retirement has begun. This is continuation of existing work,
+ * not authorization to admit a new turn. On failure outputs are unchanged.
+ * Output storage must not replace a still-owned lease. External serialization
+ * and registry lifetime rules above apply. */
+atto_gen_status atto_gen_retain(atto_generation_registry *r, atto_gen_lease parent,
+                                 atto_gen_lease *lease, uint64_t *id);
 atto_gen_status atto_gen_release(atto_generation_registry *r, atto_gen_lease lease);
 atto_gen_status atto_gen_retire(atto_generation_registry *r, uint64_t id);
 atto_gen_status atto_gen_collect(atto_generation_registry *r, uint64_t id);
