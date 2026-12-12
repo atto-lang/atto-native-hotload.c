@@ -5,6 +5,7 @@ on:
       - 'formal/suspended-frame-lease-v1.smt2'
       - 'formal/frame-token-v1.smt2'
       - 'formal/frame-pool-handle-v1.smt2'
+      - 'formal/owned-resource-v1.smt2'
       - 'src/generation/atto_frame_pool.c'
       - 'include/atto_frame_pool.h'
       - 'src/generation/atto_frame.c'
@@ -17,6 +18,7 @@ on:
       - 'formal/suspended-frame-lease-v1.smt2'
       - 'formal/frame-token-v1.smt2'
       - 'formal/frame-pool-handle-v1.smt2'
+      - 'formal/owned-resource-v1.smt2'
       - 'src/generation/atto_frame_pool.c'
       - 'include/atto_frame_pool.h'
       - 'src/generation/atto_frame.c'
@@ -54,3 +56,6 @@ jobs:
           handles="$(z3 formal/frame-pool-handle-v1.smt2)"
           printf '%s\n' "$handles"
           test "$(printf '%s\n' "$handles" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
+          owned="$(z3 formal/owned-resource-v1.smt2)"
+          printf '%s\n' "$owned"
+          test "$(printf '%s\n' "$owned" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
