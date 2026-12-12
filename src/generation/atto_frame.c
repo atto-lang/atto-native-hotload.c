@@ -101,6 +101,19 @@ atto_gen_status atto_frame_cancel_complete(atto_frame *f, atto_frame_token token
     return release_frame(f);
 }
 
+atto_gen_status atto_frame_visit_owned(atto_frame *f, atto_frame_token token,
+                                      atto_frame_visit_fn visit, void *context)
+{
+    if (!visit) return ATTO_GEN_INVALID;
+    atto_gen_status s = validate(f, token);
+    if (s != ATTO_GEN_OK) return s;
+    if (f->phase != ATTO_FRAME_RUNNING) return ATTO_GEN_INVALID;
+    void *resource = NULL;
+    s = atto_gen_owned_resource(f->registry, f->lease, &resource);
+    if (s == ATTO_GEN_OK) visit(resource, context);
+    return s;
+}
+
 atto_gen_status atto_frame_snapshot(const atto_frame *f, atto_frame_phase *phase, uint64_t *generation)
 {
     if (!f || !phase || !generation) return ATTO_GEN_INVALID;

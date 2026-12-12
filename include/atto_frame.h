@@ -27,6 +27,11 @@ atto_gen_status atto_frame_suspend(atto_frame *frame, atto_frame_token token, at
 atto_gen_status atto_frame_resume(atto_frame *frame, atto_frame_token token, atto_frame_state *out);
 atto_gen_status atto_frame_finish(atto_frame *frame, atto_frame_token token);
 atto_gen_status atto_frame_cancel_complete(atto_frame *frame, atto_frame_token token);
+/* Synchronous borrowed access while the current frame is running. The
+ * visitor must not reenter, suspend, retain the resource, or release the frame. */
+typedef void (*atto_frame_visit_fn)(void *resource, void *context);
+atto_gen_status atto_frame_visit_owned(atto_frame *frame, atto_frame_token token,
+                                      atto_frame_visit_fn visit, void *context);
 atto_gen_status atto_frame_snapshot(const atto_frame *frame, atto_frame_phase *phase, uint64_t *generation);
 #ifdef __cplusplus
 }
