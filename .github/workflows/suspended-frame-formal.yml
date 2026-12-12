@@ -8,6 +8,7 @@ on:
       - 'formal/owned-resource-v1.smt2'
       - 'formal/pool-exec-v1.smt2'
       - 'formal/pool-disposal-v1.smt2'
+      - 'formal/pool-step-v1.smt2'
       - 'src/generation/atto_frame_pool.c'
       - 'include/atto_frame_pool.h'
       - 'src/generation/atto_frame.c'
@@ -23,6 +24,7 @@ on:
       - 'formal/owned-resource-v1.smt2'
       - 'formal/pool-exec-v1.smt2'
       - 'formal/pool-disposal-v1.smt2'
+      - 'formal/pool-step-v1.smt2'
       - 'src/generation/atto_frame_pool.c'
       - 'include/atto_frame_pool.h'
       - 'src/generation/atto_frame.c'
@@ -69,3 +71,6 @@ jobs:
           disposal="$(z3 formal/pool-disposal-v1.smt2)"
           printf '%s\n' "$disposal"
           test "$(printf '%s\n' "$disposal" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
+          steps="$(z3 formal/pool-step-v1.smt2)"
+          printf '%s\n' "$steps"
+          test "$(printf '%s\n' "$steps" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'

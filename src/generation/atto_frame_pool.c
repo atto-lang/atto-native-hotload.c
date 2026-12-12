@@ -156,10 +156,12 @@ static void capture_resource(void *resource, void *context)
     *(void **)context = resource;
 }
 
-atto_gen_status atto_pool_visit_owned(atto_frame_pool *p, atto_frame_handle h, atto_frame_token t,
-                                     atto_frame_visit_fn visit, void *context)
+/* On success the slot cannot disappear until its execution guard is cleared.
+ * No guest pointer is used after a successful terminal settlement. */
+static atto_gen_status enter_owned(atto_frame_pool *p, atto_frame_handle h,
+                                   atto_frame_token t, slot **held, void **resource)
 {
-    if (!p || h.owner != p || !h.id || !visit) return ATTO_GEN_INVALID;
+    if (!p || h.owner != p || !h.id) return ATTO_GEN_INVALID;
     lock(&p->mutex);
     slot *a = find(p,h.id);
     if (!a || a->executing) {
@@ -167,14 +169,54 @@ atto_gen_status atto_pool_visit_owned(atto_frame_pool *p, atto_frame_handle h, a
         unlock(&p->mutex);
         return s;
     }
-    void *resource = NULL;
-    atto_gen_status s = atto_frame_visit_owned(a->frame,t,capture_resource,&resource);
-    if (s != ATTO_GEN_OK) { unlock(&p->mutex); return s; }
-    a->executing = 1;
+    atto_gen_status s = atto_frame_visit_owned(a->frame,t,capture_resource,resource);
+    if (s == ATTO_GEN_OK) {
+        a->executing = 1;
+        *held = a;
+    }
     unlock(&p->mutex);
+    return s;
+}
+
+atto_gen_status atto_pool_visit_owned(atto_frame_pool *p, atto_frame_handle h, atto_frame_token t,
+                                     atto_frame_visit_fn visit, void *context)
+{
+    if (!visit) return ATTO_GEN_INVALID;
+    slot *a = NULL;
+    void *resource = NULL;
+    atto_gen_status s = enter_owned(p,h,t,&a,&resource);
+    if (s != ATTO_GEN_OK) return s;
     visit(resource,context);
     lock(&p->mutex);
     a->executing = 0;
     unlock(&p->mutex);
     return ATTO_GEN_OK;
+}
+
+atto_gen_status atto_pool_step_owned(atto_frame_pool *p, atto_frame_handle h,
+                                    atto_frame_token t, atto_pool_step_fn step,
+                                    void *context, atto_pool_step_result *out)
+{
+    if (!step || !out) return ATTO_GEN_INVALID;
+    slot *a = NULL;
+    void *resource = NULL;
+    atto_gen_status s = enter_owned(p,h,t,&a,&resource);
+    if (s != ATTO_GEN_OK) return s;
+    atto_step_outcome outcome = step(resource,context);
+    atto_pool_step_result result = {.outcome=outcome};
+    lock(&p->mutex);
+    switch (outcome) {
+    case ATTO_STEP_RETAIN: break;
+    case ATTO_STEP_SUSPEND:
+        s = atto_frame_suspend(a->frame,t,&result.suspended); break;
+    case ATTO_STEP_FINISH:
+        s = atto_frame_finish(a->frame,t); break;
+    case ATTO_STEP_ABORT_CLEANED:
+        s = atto_frame_cancel_complete(a->frame,t); break;
+    default: s = ATTO_GEN_INVALID; break;
+    }
+    if (s == ATTO_GEN_OK) *out = result;
+    a->executing = 0;
+    unlock(&p->mutex);
+    return s;
 }

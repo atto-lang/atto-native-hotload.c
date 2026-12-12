@@ -47,6 +47,27 @@ atto_gen_status atto_pool_cancel_complete(atto_frame_pool *p, atto_frame_handle 
  * and never destroy the pool. Thread cancellation/longjmp are unsupported. */
 atto_gen_status atto_pool_visit_owned(atto_frame_pool *p, atto_frame_handle h, atto_frame_token t,
                                      atto_frame_visit_fn visit, void *context);
+/* Trusted scheduler trampoline: report an outcome only after all guest
+ * execution on this thread has returned. RETAIN keeps the current token
+ * and lease (including pending error cleanup); SUSPEND returns a fresh
+ * token; FINISH and ABORT_CLEANED release the lease. ABORT_CLEANED means
+ * all guest cleanup is complete, not simply a panic or cancel request.
+ * The execution guard remains held until the outcome is settled under the
+ * pool mutex. The callback has the same lifetime/normal-return contract as
+ * visit_owned. On invalid outcome or failed settlement the lease remains
+ * pinned and out is unchanged. Cancellation requests remain advisory. */
+typedef enum {
+    ATTO_STEP_RETAIN = 0, ATTO_STEP_SUSPEND, ATTO_STEP_FINISH,
+    ATTO_STEP_ABORT_CLEANED
+} atto_step_outcome;
+typedef atto_step_outcome (*atto_pool_step_fn)(void *resource, void *context);
+typedef struct {
+    atto_step_outcome outcome;
+    atto_frame_state suspended; /* zero except after SUSPEND */
+} atto_pool_step_result;
+atto_gen_status atto_pool_step_owned(atto_frame_pool *p, atto_frame_handle h,
+                                    atto_frame_token t, atto_pool_step_fn step,
+                                    void *context, atto_pool_step_result *out);
 atto_gen_status atto_pool_snapshot(atto_frame_pool *p, atto_frame_handle h, atto_frame_phase *phase, uint64_t *generation);
 #ifdef __cplusplus
 }
