@@ -26,14 +26,24 @@ struct atto_frame_pool {
     slot slots[FRAME_CAP];
 };
 
-atto_frame_pool *atto_pool_create(void)
+static atto_frame_pool *pool_create(const atto_image_descriptor_v1 *baseline, int checked)
 {
     atto_frame_pool *p = calloc(1, sizeof *p);
     if (!p) return NULL;
     if (!init(&p->mutex)) { free(p); return NULL; }
-    p->registry = atto_gen_create();
+    p->registry = checked ? atto_gen_create_checked_v1(baseline) : atto_gen_create();
     if (!p->registry) { dispose(&p->mutex); free(p); return NULL; }
     return p;
+}
+
+atto_frame_pool *atto_pool_create(void)
+{
+    return pool_create(NULL, 0);
+}
+
+atto_frame_pool *atto_pool_create_checked_v1(const atto_image_descriptor_v1 *baseline)
+{
+    return pool_create(baseline, 1);
 }
 
 atto_gen_status atto_pool_destroy(atto_frame_pool *p)
@@ -58,6 +68,9 @@ atto_gen_status atto_pool_stage(atto_frame_pool *p, uint64_t *id)
 { REG_CALL(atto_gen_stage(p->registry,id)); }
 atto_gen_status atto_pool_stage_owned(atto_frame_pool *p, void *resource, atto_gen_dispose_fn disposer, uint64_t *id)
 { REG_CALL(atto_gen_stage_owned(p->registry,resource,disposer,id)); }
+atto_gen_status atto_pool_stage_checked_owned_v1(atto_frame_pool *p, void *resource,
+    atto_gen_dispose_fn disposer, const atto_image_descriptor_v1 *descriptor, uint64_t *id)
+{ REG_CALL(atto_gen_stage_checked_owned_v1(p->registry,resource,disposer,descriptor,id)); }
 atto_gen_status atto_pool_publish(atto_frame_pool *p, uint64_t id, uint64_t epoch)
 { REG_CALL(atto_gen_publish(p->registry,id,epoch)); }
 atto_gen_status atto_pool_clear(atto_frame_pool *p, uint64_t epoch)
