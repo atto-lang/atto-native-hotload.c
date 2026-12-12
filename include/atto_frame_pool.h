@@ -14,8 +14,12 @@ typedef struct { const atto_frame_pool *owner; uint64_t id; } atto_frame_handle;
 atto_frame_pool *atto_pool_create(void);
 atto_gen_status atto_pool_destroy(atto_frame_pool *p);
 atto_gen_status atto_pool_stage(atto_frame_pool *p, uint64_t *id);
-/* Same ownership/disposer contract as atto_gen_stage_owned; disposer runs
- * under the pool lock and must not reenter. */
+/* Ownership and retry contract as atto_gen_stage_owned. Unlike the bare
+ * ledger, the pool calls disposers outside its lock. Disposers may call pool
+ * operations but must return normally and must not destroy the pool. Separate
+ * generations may dispose concurrently; callbacks must synchronize shared
+ * state. The disposing generation stays reserved (including its resource
+ * identity); concurrent collection of it returns BUSY. */
 atto_gen_status atto_pool_stage_owned(atto_frame_pool *p, void *resource, atto_gen_dispose_fn dispose, uint64_t *id);
 atto_gen_status atto_pool_publish(atto_frame_pool *p, uint64_t id, uint64_t epoch);
 atto_gen_status atto_pool_clear(atto_frame_pool *p, uint64_t epoch);

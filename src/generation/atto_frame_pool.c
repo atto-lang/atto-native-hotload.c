@@ -1,4 +1,5 @@
 #include "atto_frame_pool.h"
+#include "atto_generation_internal.h"
 #include <stdlib.h>
 #ifdef _WIN32
 #include <windows.h>
@@ -66,7 +67,19 @@ atto_gen_status atto_pool_current(atto_frame_pool *p, uint64_t *id, uint64_t *ep
 atto_gen_status atto_pool_retire(atto_frame_pool *p, uint64_t id)
 { REG_CALL(atto_gen_retire(p->registry,id)); }
 atto_gen_status atto_pool_collect(atto_frame_pool *p, uint64_t id)
-{ REG_CALL(atto_gen_collect(p->registry,id)); }
+{
+    if (!p) return ATTO_GEN_INVALID;
+    atto_disposal job;
+    lock(&p->mutex);
+    atto_gen_status s = atto_gen_collect_begin(p->registry, id, &job);
+    unlock(&p->mutex);
+    if (s != ATTO_GEN_OK) return s;
+    int result = job.dispose ? job.dispose(job.resource) : 0;
+    lock(&p->mutex);
+    s = atto_gen_collect_end(p->registry, id, &job, result);
+    unlock(&p->mutex);
+    return s;
+}
 
 atto_gen_status atto_pool_open(atto_frame_pool *p, atto_frame_handle *out)
 {
