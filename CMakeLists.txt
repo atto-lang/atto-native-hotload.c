@@ -76,5 +76,12 @@ if(BUILD_TESTING)
         add_dependencies(atto_frame_image_test atto_frame_image_v1 atto_frame_image_v2)
         add_test(NAME atto_frame_image_test COMMAND atto_frame_image_test
             $<TARGET_FILE:atto_frame_image_v1> $<TARGET_FILE:atto_frame_image_v2>)
+        add_executable(atto_owned_image_test tests/owned_image_test.c)
+        set_target_properties(atto_owned_image_test PROPERTIES
+            C_STANDARD 17 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
+        target_link_libraries(atto_owned_image_test PRIVATE atto_hotload ${CMAKE_DL_LIBS})
+        add_dependencies(atto_owned_image_test atto_frame_image_v1 atto_frame_image_v2)
+        add_test(NAME atto_owned_image_test COMMAND atto_owned_image_test
+            $<TARGET_FILE:atto_frame_image_v1> $<TARGET_FILE:atto_frame_image_v2>)
     endif()
 endif()
