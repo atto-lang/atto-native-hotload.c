@@ -17,7 +17,7 @@ static void dispose(pool_mutex *m) { if (pthread_mutex_destroy(m)) abort(); }
 #endif
 
 enum { FRAME_CAP = 32 };
-typedef struct { uint64_t id; atto_frame *frame; } slot;
+typedef struct { uint64_t id; atto_frame *frame; int executing; } slot;
 struct atto_frame_pool {
     pool_mutex mutex;
     atto_generation_registry *registry;
@@ -55,6 +55,8 @@ atto_gen_status atto_pool_destroy(atto_frame_pool *p)
 
 atto_gen_status atto_pool_stage(atto_frame_pool *p, uint64_t *id)
 { REG_CALL(atto_gen_stage(p->registry,id)); }
+atto_gen_status atto_pool_stage_owned(atto_frame_pool *p, void *resource, atto_gen_dispose_fn disposer, uint64_t *id)
+{ REG_CALL(atto_gen_stage_owned(p->registry,resource,disposer,id)); }
 atto_gen_status atto_pool_publish(atto_frame_pool *p, uint64_t id, uint64_t epoch)
 { REG_CALL(atto_gen_publish(p->registry,id,epoch)); }
 atto_gen_status atto_pool_clear(atto_frame_pool *p, uint64_t epoch)
@@ -98,7 +100,7 @@ static slot *find(atto_frame_pool *p, uint64_t id)
 #define FRAME_CALL(expr) do { \
     if (!p || h.owner != p || !h.id) return ATTO_GEN_INVALID; \
     lock(&p->mutex); slot *a = find(p,h.id); \
-    atto_gen_status s = a ? (expr) : ATTO_GEN_STALE; \
+    atto_gen_status s = a ? (a->executing ? ATTO_GEN_BUSY : (expr)) : ATTO_GEN_STALE; \
     unlock(&p->mutex); return s; \
 } while (0)
 
@@ -122,3 +124,31 @@ atto_gen_status atto_pool_cancel_complete(atto_frame_pool *p, atto_frame_handle 
 { FRAME_CALL(atto_frame_cancel_complete(a->frame,t)); }
 atto_gen_status atto_pool_snapshot(atto_frame_pool *p, atto_frame_handle h, atto_frame_phase *phase, uint64_t *generation)
 { FRAME_CALL(atto_frame_snapshot(a->frame,phase,generation)); }
+
+static void capture_resource(void *resource, void *context)
+{
+    *(void **)context = resource;
+}
+
+atto_gen_status atto_pool_visit_owned(atto_frame_pool *p, atto_frame_handle h, atto_frame_token t,
+                                     atto_frame_visit_fn visit, void *context)
+{
+    if (!p || h.owner != p || !h.id || !visit) return ATTO_GEN_INVALID;
+    lock(&p->mutex);
+    slot *a = find(p,h.id);
+    if (!a || a->executing) {
+        atto_gen_status s = a ? ATTO_GEN_BUSY : ATTO_GEN_STALE;
+        unlock(&p->mutex);
+        return s;
+    }
+    void *resource = NULL;
+    atto_gen_status s = atto_frame_visit_owned(a->frame,t,capture_resource,&resource);
+    if (s != ATTO_GEN_OK) { unlock(&p->mutex); return s; }
+    a->executing = 1;
+    unlock(&p->mutex);
+    visit(resource,context);
+    lock(&p->mutex);
+    a->executing = 0;
+    unlock(&p->mutex);
+    return ATTO_GEN_OK;
+}

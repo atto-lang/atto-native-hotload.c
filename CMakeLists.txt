@@ -88,5 +88,19 @@ if(BUILD_TESTING)
         add_dependencies(atto_owned_image_test atto_frame_image_v1 atto_frame_image_v2)
         add_test(NAME atto_owned_image_test COMMAND atto_owned_image_test
             $<TARGET_FILE:atto_frame_image_v1> $<TARGET_FILE:atto_frame_image_v2>)
+        add_library(atto_pool_exec_v1 MODULE tests/pool_exec_fixture.c)
+        add_library(atto_pool_exec_v2 MODULE tests/pool_exec_fixture.c)
+        set_target_properties(atto_pool_exec_v1 atto_pool_exec_v2 PROPERTIES
+            C_STANDARD 17 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
+        target_compile_definitions(atto_pool_exec_v1 PRIVATE ATTO_TEST_DELTA=1)
+        target_compile_definitions(atto_pool_exec_v2 PRIVATE ATTO_TEST_DELTA=10)
+        add_executable(atto_pool_exec_test tests/pool_exec_test.c)
+        set_target_properties(atto_pool_exec_test PROPERTIES
+            C_STANDARD 17 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
+        target_link_libraries(atto_pool_exec_test PRIVATE atto_hotload ${CMAKE_DL_LIBS})
+        add_dependencies(atto_pool_exec_test atto_pool_exec_v1 atto_pool_exec_v2)
+        add_test(NAME atto_pool_exec_test COMMAND atto_pool_exec_test
+            $<TARGET_FILE:atto_pool_exec_v1> $<TARGET_FILE:atto_pool_exec_v2>)
+        set_tests_properties(atto_pool_exec_test PROPERTIES TIMEOUT 60)
     endif()
 endif()
