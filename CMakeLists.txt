@@ -128,5 +128,26 @@ if(BUILD_TESTING)
         add_test(NAME atto_pool_step_image_test COMMAND atto_pool_step_image_test
             $<TARGET_FILE:atto_pool_exec_v1> $<TARGET_FILE:atto_pool_exec_v2>)
         set_tests_properties(atto_pool_step_image_test PROPERTIES TIMEOUT 60)
+
+        # Native C++ exception boundary, exercised with real loaded images.
+        enable_language(CXX)
+        add_library(atto_pool_cxx_v1 MODULE tests/pool_cxx_fixture.cpp)
+        add_library(atto_pool_cxx_v2 MODULE tests/pool_cxx_fixture.cpp)
+        set_target_properties(atto_pool_cxx_v1 atto_pool_cxx_v2 PROPERTIES
+            CXX_STANDARD 17 CXX_STANDARD_REQUIRED YES CXX_EXTENSIONS NO)
+        target_include_directories(atto_pool_cxx_v1 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+        target_include_directories(atto_pool_cxx_v2 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+        target_link_libraries(atto_pool_cxx_v1 PRIVATE Threads::Threads)
+        target_link_libraries(atto_pool_cxx_v2 PRIVATE Threads::Threads)
+        target_compile_definitions(atto_pool_cxx_v1 PRIVATE ATTO_TEST_DELTA=1)
+        target_compile_definitions(atto_pool_cxx_v2 PRIVATE ATTO_TEST_DELTA=10)
+        add_executable(atto_pool_cxx_test tests/pool_cxx_test.cpp)
+        set_target_properties(atto_pool_cxx_test PROPERTIES
+            CXX_STANDARD 17 CXX_STANDARD_REQUIRED YES CXX_EXTENSIONS NO)
+        target_link_libraries(atto_pool_cxx_test PRIVATE atto_hotload ${CMAKE_DL_LIBS})
+        add_dependencies(atto_pool_cxx_test atto_pool_cxx_v1 atto_pool_cxx_v2)
+        add_test(NAME atto_pool_cxx_test COMMAND atto_pool_cxx_test
+            $<TARGET_FILE:atto_pool_cxx_v1> $<TARGET_FILE:atto_pool_cxx_v2>)
+        set_tests_properties(atto_pool_cxx_test PROPERTIES TIMEOUT 60)
     endif()
 endif()
