@@ -9,6 +9,11 @@ set_target_properties(atto_hotload PROPERTIES
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(atto_actor_image_abi_test tests/actor_image_abi_test.c)
+    set_target_properties(atto_actor_image_abi_test PROPERTIES
+        C_STANDARD 17 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
+    target_link_libraries(atto_actor_image_abi_test PRIVATE atto_hotload)
+    add_test(NAME atto_actor_image_abi_test COMMAND atto_actor_image_abi_test)
     add_executable(atto_hotload_abi_smoke tests/abi_smoke.c)
     set_target_properties(atto_hotload_abi_smoke PROPERTIES
         C_STANDARD 17 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
