@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'formal/suspended-frame-lease-v1.smt2'
+      - 'formal/derived-lease-v1.smt2'
       - 'formal/frame-token-v1.smt2'
       - 'formal/frame-pool-handle-v1.smt2'
       - 'formal/owned-resource-v1.smt2'
@@ -19,6 +20,7 @@ on:
   push:
     paths:
       - 'formal/suspended-frame-lease-v1.smt2'
+      - 'formal/derived-lease-v1.smt2'
       - 'formal/frame-token-v1.smt2'
       - 'formal/frame-pool-handle-v1.smt2'
       - 'formal/owned-resource-v1.smt2'
@@ -74,3 +76,6 @@ jobs:
           steps="$(z3 formal/pool-step-v1.smt2)"
           printf '%s\n' "$steps"
           test "$(printf '%s\n' "$steps" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
+          derived="$(z3 formal/derived-lease-v1.smt2)"
+          printf '%s\n' "$derived"
+          test "$(printf '%s\n' "$derived" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
