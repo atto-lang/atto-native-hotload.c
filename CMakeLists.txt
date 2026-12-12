@@ -120,5 +120,13 @@ if(BUILD_TESTING)
         add_test(NAME atto_pool_exec_test COMMAND atto_pool_exec_test
             $<TARGET_FILE:atto_pool_exec_v1> $<TARGET_FILE:atto_pool_exec_v2>)
         set_tests_properties(atto_pool_exec_test PROPERTIES TIMEOUT 60)
+        add_executable(atto_pool_step_image_test tests/pool_step_image_test.c)
+        set_target_properties(atto_pool_step_image_test PROPERTIES
+            C_STANDARD 17 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
+        target_link_libraries(atto_pool_step_image_test PRIVATE atto_hotload ${CMAKE_DL_LIBS})
+        add_dependencies(atto_pool_step_image_test atto_pool_exec_v1 atto_pool_exec_v2)
+        add_test(NAME atto_pool_step_image_test COMMAND atto_pool_step_image_test
+            $<TARGET_FILE:atto_pool_exec_v1> $<TARGET_FILE:atto_pool_exec_v2>)
+        set_tests_properties(atto_pool_step_image_test PROPERTIES TIMEOUT 60)
     endif()
 endif()
