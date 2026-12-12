@@ -9,6 +9,8 @@ typedef struct { uint64_t id; unsigned state, pins; void *image; } gen_slot;
 typedef struct { uint64_t ticket; unsigned index; } lease_slot;
 struct atto_generation_registry {
     atomic_bool locked;
+    bool checked;
+    atto_image_descriptor_v1 baseline;
     uint64_t last_id, last_ticket, epoch, active;
     gen_slot gens[GEN_CAP];
     lease_slot leases[LEASE_CAP];
@@ -26,6 +28,18 @@ atto_generation_registry *atto_gen_create(void)
 {
     atto_generation_registry *r = calloc(1, sizeof(*r));
     if (r) atomic_init(&r->locked, false);
+    return r;
+}
+
+atto_generation_registry *atto_gen_create_checked_v1(const atto_image_descriptor_v1 *baseline)
+{
+    if (atto_image_compatible_v1(baseline, baseline) != ATTO_IMAGE_OK ||
+        !baseline->state_schema_id) return NULL;
+    atto_generation_registry *r = atto_gen_create();
+    if (r) {
+        r->baseline = *baseline;
+        r->checked = true;
+    }
     return r;
 }
 
@@ -201,7 +215,7 @@ atto_gen_status atto_gen_stage(atto_generation_registry *r, uint64_t *id)
 {
     if (!r) return ATTO_GEN_INVALID;
     lock_registry(r);
-    atto_gen_status s = gen_stage_locked(r, id);
+    atto_gen_status s = r->checked ? ATTO_GEN_INVALID : gen_stage_locked(r, id);
     unlock_registry(r);
     return s;
 }
@@ -210,7 +224,7 @@ atto_gen_status atto_gen_stage_image(atto_generation_registry *r, void *image, u
 {
     if (!r) return ATTO_GEN_INVALID;
     lock_registry(r);
-    atto_gen_status s = gen_stage_image_locked(r, image, id);
+    atto_gen_status s = r->checked ? ATTO_GEN_INVALID : gen_stage_image_locked(r, image, id);
     unlock_registry(r);
     return s;
 }
@@ -302,6 +316,29 @@ atto_gen_status atto_gen_collect(atto_generation_registry *r, uint64_t id)
     if (!r) return ATTO_GEN_INVALID;
     lock_registry(r);
     atto_gen_status s = gen_collect_locked(r, id);
+    unlock_registry(r);
+    return s;
+}
+
+atto_gen_status atto_gen_stage_checked_image_v1(atto_generation_registry *r, void *image,
+    const atto_image_descriptor_v1 *descriptor, uint64_t *id)
+{
+    if (!r) return ATTO_GEN_INVALID;
+    lock_registry(r);
+    atto_gen_status s = ATTO_GEN_INVALID;
+    if (r->checked && atto_image_compatible_v1(&r->baseline, descriptor) == ATTO_IMAGE_OK)
+        s = gen_stage_image_locked(r, image, id);
+    unlock_registry(r);
+    return s;
+}
+
+atto_gen_status atto_gen_pin_for_schema(atto_generation_registry *r, uint64_t id,
+    uint64_t schema, atto_gen_lease *lease)
+{
+    if (!r || !schema) return ATTO_GEN_INVALID;
+    lock_registry(r);
+    atto_gen_status s = r->checked && schema != r->baseline.state_schema_id ?
+        ATTO_GEN_INVALID : gen_pin_locked(r, id, lease);
     unlock_registry(r);
     return s;
 }

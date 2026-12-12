@@ -23,6 +23,12 @@ install(EXPORT AttoHotloadTargets FILE AttoHotloadConfig.cmake
 
 include(CTest)
 if(BUILD_TESTING)
+    foreach(test_name IN ITEMS checked_registry checked_cell)
+        add_executable(atto_${test_name}_test tests/${test_name}_test.c)
+        set_target_properties(atto_${test_name}_test PROPERTIES C_STANDARD 17 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
+        target_link_libraries(atto_${test_name}_test PRIVATE atto_hotload)
+        add_test(NAME atto_${test_name}_test COMMAND atto_${test_name}_test)
+    endforeach()
     add_executable(atto_image_descriptor_test tests/image_descriptor_test.c)
     set_target_properties(atto_image_descriptor_test PROPERTIES C_STANDARD 17 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
     target_link_libraries(atto_image_descriptor_test PRIVATE atto_hotload)

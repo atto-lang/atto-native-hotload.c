@@ -1,6 +1,7 @@
 #ifndef ATTO_GENERATION_H
 #define ATTO_GENERATION_H
 #include <stdint.h>
+#include "atto_image.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -20,8 +21,17 @@ typedef struct {
  * Destroy requires exclusive lifetime ownership: no concurrent or future calls.
  * Lease use/release must be coordinated by its owner; handles expire on destruction.
  * No fairness, bounded wait or hard-real-time guarantee. Image handles are
- * trusted host resources; authentication and compatibility remain external. */
+ * trusted host resources; authentication remains external. Legacy registries
+ * do not enforce compatibility. Checked registries admit only compatible images. */
 atto_generation_registry *atto_gen_create(void);
+/* One immutable actor-family contract per checked registry. Baseline is copied.
+ * Requires synchronous profile and nonzero state schema. Raw staging is denied. */
+atto_generation_registry *atto_gen_create_checked_v1(const atto_image_descriptor_v1 *baseline);
+atto_gen_status atto_gen_stage_checked_image_v1(atto_generation_registry *r, void *image,
+    const atto_image_descriptor_v1 *descriptor, uint64_t *id);
+/* Checked registries additionally require the cell schema to match the baseline. */
+atto_gen_status atto_gen_pin_for_schema(atto_generation_registry *r, uint64_t id,
+    uint64_t schema, atto_gen_lease *lease);
 atto_gen_status atto_gen_destroy(atto_generation_registry *r);
 atto_gen_status atto_gen_stage(atto_generation_registry *r, uint64_t *id);
 /* Transfer one unique, non-null host image handle on successful staging.

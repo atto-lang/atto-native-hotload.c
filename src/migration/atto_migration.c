@@ -36,7 +36,7 @@ atto_actor_cell *atto_cell_create_pinned(atto_generation_registry *registry,
     if (!registry) return NULL;
     atto_actor_cell *c = atto_cell_create(generation, schema, initial);
     if (!c) return NULL;
-    if (atto_gen_pin(registry, generation, &c->live_pin) != ATTO_GEN_OK) {
+    if (atto_gen_pin_for_schema(registry, generation, schema, &c->live_pin) != ATTO_GEN_OK) {
         atto_cell_destroy(c);
         return NULL;
     }
@@ -93,7 +93,7 @@ atto_mig_status atto_mig_prepare(atto_actor_cell *c, uint64_t expected_revision,
     atto_arena *copy = atto_arena_clone(c->live);
     if (!copy) return ATTO_MIG_LIMIT;
     if (c->registry) {
-        atto_gen_status pin = atto_gen_pin(c->registry, generation, &c->candidate_pin);
+        atto_gen_status pin = atto_gen_pin_for_schema(c->registry, generation, schema, &c->candidate_pin);
         if (pin != ATTO_GEN_OK) {
             atto_arena_destroy(copy);
             return pin == ATTO_GEN_LIMIT ? ATTO_MIG_LIMIT : ATTO_MIG_INVALID;
