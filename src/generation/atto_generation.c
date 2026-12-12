@@ -85,12 +85,9 @@ atto_gen_status atto_gen_current(const atto_generation_registry *r,
     return ATTO_GEN_OK;
 }
 
-atto_gen_status atto_gen_acquire(atto_generation_registry *r,
-                                 atto_gen_lease *lease, uint64_t *id)
+static atto_gen_status pin(atto_generation_registry *r, gen_slot *g,
+                            atto_gen_lease *lease, uint64_t *id)
 {
-    if (!r || !lease || !id) return ATTO_GEN_INVALID;
-    gen_slot *g = find(r, r->active);
-    if (!g || g->state != ACTIVE) return ATTO_GEN_INVALID;
     if (r->last_ticket == UINT64_MAX) return ATTO_GEN_LIMIT;
     for (unsigned i = 0; i < LEASE_CAP; ++i) {
         if (!r->leases[i].ticket) {
@@ -102,6 +99,27 @@ atto_gen_status atto_gen_acquire(atto_generation_registry *r,
         }
     }
     return ATTO_GEN_LIMIT;
+}
+
+atto_gen_status atto_gen_acquire(atto_generation_registry *r,
+                                 atto_gen_lease *lease, uint64_t *id)
+{
+    if (!r || !lease || !id) return ATTO_GEN_INVALID;
+    gen_slot *g = find(r, r->active);
+    if (!g || g->state != ACTIVE) return ATTO_GEN_INVALID;
+    return pin(r, g, lease, id);
+}
+
+atto_gen_status atto_gen_retain(atto_generation_registry *r, atto_gen_lease parent,
+                                 atto_gen_lease *lease, uint64_t *id)
+{
+    if (!r || parent.owner != r || !parent.ticket || !lease || !id)
+        return ATTO_GEN_INVALID;
+    for (unsigned i = 0; i < LEASE_CAP; ++i) {
+        if (r->leases[i].ticket == parent.ticket)
+            return pin(r, &r->gens[r->leases[i].index], lease, id);
+    }
+    return ATTO_GEN_STALE;
 }
 
 atto_gen_status atto_gen_release(atto_generation_registry *r, atto_gen_lease lease)
