@@ -9,6 +9,9 @@ on:
       - 'formal/checked-pool-v1.smt2'
       - 'formal/loader-refcount-v1.smt2'
       - 'formal/reentrant-disposal-v1.smt2'
+      - 'formal/migration-handoff-v1.smt2'
+      - 'src/migration/**'
+      - 'include/atto_migration.h'
       - 'formal/frame-token-v1.smt2'
       - 'formal/frame-pool-handle-v1.smt2'
       - 'formal/owned-resource-v1.smt2'
@@ -31,6 +34,9 @@ on:
       - 'formal/checked-pool-v1.smt2'
       - 'formal/loader-refcount-v1.smt2'
       - 'formal/reentrant-disposal-v1.smt2'
+      - 'formal/migration-handoff-v1.smt2'
+      - 'src/migration/**'
+      - 'include/atto_migration.h'
       - 'formal/frame-token-v1.smt2'
       - 'formal/frame-pool-handle-v1.smt2'
       - 'formal/owned-resource-v1.smt2'
@@ -104,3 +110,6 @@ jobs:
           reentrant="$(z3 formal/reentrant-disposal-v1.smt2)"
           printf '%s\n' "$reentrant"
           test "$(printf '%s\n' "$reentrant" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
+          migration="$(z3 formal/migration-handoff-v1.smt2)"
+          printf '%s\n' "$migration"
+          test "$(printf '%s\n' "$migration" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
