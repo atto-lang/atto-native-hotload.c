@@ -57,5 +57,6 @@ internal static class Program
             atto_arena_destroy(original);
         }
         Console.WriteLine("dotnet native arena FFI smoke passed");
+        CheckedPoolSmoke.Run();
     }
 }
