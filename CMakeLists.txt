@@ -262,6 +262,11 @@ if(BUILD_TESTING)
     endif()
     if(BUILD_SHARED_LIBS)
         find_package(Python3 REQUIRED COMPONENTS Interpreter)
+        if(CMAKE_SIZEOF_VOID_P EQUAL 8)
+            add_test(NAME atto_checked_pool_ffi COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/checked_pool_ffi.py" "$<TARGET_FILE:atto_hotload>")
+            add_test(NAME atto_checked_pool_ffi_optimized COMMAND "${Python3_EXECUTABLE}" -O "${CMAKE_CURRENT_SOURCE_DIR}/tests/checked_pool_ffi.py" "$<TARGET_FILE:atto_hotload>")
+            set_tests_properties(atto_checked_pool_ffi atto_checked_pool_ffi_optimized PROPERTIES TIMEOUT 60)
+        endif()
         add_test(NAME atto_routing_ffi_test
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/routing_ffi_test.py" "$<TARGET_FILE:atto_hotload>" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/bucket-vectors-v1.txt")
         add_test(NAME atto_shared_ffi_smoke
