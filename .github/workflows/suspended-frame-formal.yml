@@ -7,6 +7,7 @@ on:
       - 'formal/pin-accounting-v1.smt2'
       - 'formal/unified-ownership-v1.smt2'
       - 'formal/checked-pool-v1.smt2'
+      - 'formal/loader-refcount-v1.smt2'
       - 'formal/frame-token-v1.smt2'
       - 'formal/frame-pool-handle-v1.smt2'
       - 'formal/owned-resource-v1.smt2'
@@ -27,6 +28,7 @@ on:
       - 'formal/pin-accounting-v1.smt2'
       - 'formal/unified-ownership-v1.smt2'
       - 'formal/checked-pool-v1.smt2'
+      - 'formal/loader-refcount-v1.smt2'
       - 'formal/frame-token-v1.smt2'
       - 'formal/frame-pool-handle-v1.smt2'
       - 'formal/owned-resource-v1.smt2'
@@ -94,3 +96,6 @@ jobs:
           checked="$(z3 formal/checked-pool-v1.smt2)"
           printf '%s\n' "$checked"
           test "$(printf '%s\n' "$checked" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
+          loader="$(z3 formal/loader-refcount-v1.smt2)"
+          printf '%s\n' "$loader"
+          test "$(printf '%s\n' "$loader" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
