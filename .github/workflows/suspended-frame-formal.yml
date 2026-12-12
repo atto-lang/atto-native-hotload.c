@@ -5,6 +5,7 @@ on:
       - 'formal/suspended-frame-lease-v1.smt2'
       - 'formal/derived-lease-v1.smt2'
       - 'formal/pin-accounting-v1.smt2'
+      - 'formal/unified-ownership-v1.smt2'
       - 'formal/frame-token-v1.smt2'
       - 'formal/frame-pool-handle-v1.smt2'
       - 'formal/owned-resource-v1.smt2'
@@ -23,6 +24,7 @@ on:
       - 'formal/suspended-frame-lease-v1.smt2'
       - 'formal/derived-lease-v1.smt2'
       - 'formal/pin-accounting-v1.smt2'
+      - 'formal/unified-ownership-v1.smt2'
       - 'formal/frame-token-v1.smt2'
       - 'formal/frame-pool-handle-v1.smt2'
       - 'formal/owned-resource-v1.smt2'
@@ -84,3 +86,6 @@ jobs:
           pins="$(z3 formal/pin-accounting-v1.smt2)"
           printf '%s\n' "$pins"
           test "$(printf '%s\n' "$pins" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
+          ownership="$(z3 formal/unified-ownership-v1.smt2)"
+          printf '%s\n' "$ownership"
+          test "$(printf '%s\n' "$ownership" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
