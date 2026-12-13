@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include "atto_arena.h"
+#include "atto_generation.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -19,11 +20,26 @@ typedef struct {
 
 /* Prototype: externally serialized, quiescent actor cell. The cell clones
  * initial state and owns both arenas. Generation/schema IDs are trusted host
- * metadata, not executable leases. Tickets are scoped to a live cell. Failed candidate operations require abort.
+ * metadata; registry-bound cells own generation leases. Tickets are scoped to a live cell. Failed candidate operations require abort.
  * All calls, including reads, require the same external serialization.
  * The scheduler must drain all execution and callbacks before prepare. */
 atto_actor_cell *atto_cell_create(uint64_t generation, uint64_t schema,
                                  const atto_arena *initial);
+/* Registry-bound variant. Owns a live pin and, during prepare, a second
+ * candidate pin. Externally serialize the cell and its callbacks.
+ * Registry must outlive cell. Retirement forbids fresh admission but a
+ * previously admitted candidate can still commit. Pins protect registered image ownership. */
+atto_actor_cell *atto_cell_create_pinned(atto_generation_registry *registry,
+                                        uint64_t generation, uint64_t schema,
+                                        const atto_arena *initial);
+/* Synchronous trusted host callback. Image borrow is valid only until return.
+ * Callback may use cell read/write/snapshot but cannot prepare, destroy or
+ * recursively dispatch this cell. No suspension, escaping image pointers,
+ * nonlocal exits, or rollback of callback writes. Caller serializes the cell.
+ * expected_schema is a host assertion, not image authentication. */
+typedef atto_mig_status (*atto_dispatch_fn)(void *image, atto_actor_cell *cell, void *context);
+atto_mig_status atto_cell_dispatch(atto_actor_cell *cell, uint64_t expected_schema,
+                                   atto_dispatch_fn callback, void *context);
 atto_mig_status atto_cell_destroy(atto_actor_cell *cell);
 atto_mig_status atto_cell_snapshot(const atto_actor_cell *cell,
                                    uint64_t *generation, uint64_t *schema,

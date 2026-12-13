@@ -21,13 +21,18 @@ int main(void) {
  CHECK(atto_image_abi_check_v1(NULL,NULL)==ATTO_IMAGE_ABI_INVALID);
  BAD(magic,0,ATTO_IMAGE_ABI_INVALID);
  BAD(abi_version,2,ATTO_IMAGE_ABI_INVALID);
- BAD(field_count,UINT64_MAX,ATTO_IMAGE_ABI_INCOMPATIBLE);
+ BAD(field_count,UINT64_MAX,ATTO_IMAGE_ABI_INVALID);
+ BAD(field_count,0,ATTO_IMAGE_ABI_INVALID);
+ BAD(field_count,3,ATTO_IMAGE_ABI_INCOMPATIBLE);
  BAD(state_schema_id,0,ATTO_IMAGE_ABI_INCOMPATIBLE);
  BAD(protocol_id,0,ATTO_IMAGE_ABI_INCOMPATIBLE);
- BAD(supervisor_protocol_id,0,ATTO_IMAGE_ABI_INCOMPATIBLE);
+ BAD(supervisor_protocol_id,0,ATTO_IMAGE_ABI_INVALID);
+ BAD(supervisor_protocol_id,6,ATTO_IMAGE_ABI_INCOMPATIBLE);
  for(unsigned i=0;i<64;i++) {
-   BAD(flags,UINT64_C(1)<<i,ATTO_IMAGE_ABI_INCOMPATIBLE);
-   CHECK(atto_image_abi_check_v1(&b,&b)==ATTO_IMAGE_ABI_INCOMPATIBLE);
+   atto_image_abi_status expected = i == 0 ? ATTO_IMAGE_ABI_INCOMPATIBLE : ATTO_IMAGE_ABI_INVALID;
+   BAD(flags,UINT64_C(1)<<i,expected);
+   CHECK(atto_image_abi_check_v1(&b,&b)==expected);
+   CHECK(atto_image_abi_check_v1(&a,&b)==atto_image_compatible_v1(&a,&b));
  }
  return 0;
 }

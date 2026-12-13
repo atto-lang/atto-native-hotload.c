@@ -14,6 +14,7 @@ typedef enum {
  * signed manifest, including target, length and digest. Return exactly 1
  * on success. The callback must not mutate or retain the snapshot.
  * Caller serializes access and keeps input readable during the copy.
+ * The output slot must not own an existing snapshot; release it first.
  * This is byte admission, NOT an executable loader or a sandbox. */
 typedef int (*atto_image_verify_fn)(const uint8_t *, size_t, void *);
 atto_admit_status atto_image_admit(const uint8_t *bytes, size_t length,

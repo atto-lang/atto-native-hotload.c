@@ -1,5 +1,1 @@
-# src/dispatch
-
-Generation publication and turn-boundary routing; code and state must remain compatible.
-
-Reserved for subsequent implementation; no runtime functionality is provided here yet.
+Synchronous trusted callback dispatch through a registry-bound cell's private live pin. The host supplies expected schema; no executable authentication or descriptor validation is implied. A callback may read/write/snapshot the cell but cannot recursively dispatch, prepare migration or destroy it. The caller serializes cell access and must not suspend, unwind across C, or retain the image pointer after return. Ordinary callback writes are not transactional. A previously admitted cell may execute a retired generation until it migrates or is destroyed. No global route lookup at dispatch, no registry lock held during callback. POSIX fixture runs actual C modules; no compiled Atto actor or scheduler integration yet.

@@ -1,0 +1,49 @@
+name: Dotnet and Rust foreign ABI smoke (not guest deployment)
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  ffi:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [dotnet-jit, dotnet-aot, rust]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact head
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+      - run: cmake -S . -B build -DBUILD_SHARED_LIBS=ON -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --config Release
+      - name: .NET SDK
+        if: matrix.mode != 'rust'
+        run: dotnet --list-sdks
+      - name: .NET managed smoke
+        if: matrix.mode == 'dotnet-jit'
+        run: |
+          export LD_LIBRARY_PATH="$PWD/build"
+          dotnet run --project bindings/dotnet/SharedArenaSmoke.csproj -c Release
+      - name: .NET Native AOT smoke
+        if: matrix.mode == 'dotnet-aot'
+        run: |
+          export LD_LIBRARY_PATH="$PWD/build"
+          dotnet publish bindings/dotnet/SharedArenaSmoke.csproj -c Release -r linux-x64 -p:PublishAot=true -o build/dotnet-aot
+          file build/dotnet-aot/SharedArenaSmoke
+          test -x build/dotnet-aot/SharedArenaSmoke
+          build/dotnet-aot/SharedArenaSmoke
+      - name: Rust linked FFI smoke
+        if: matrix.mode == 'rust'
+        run: |
+          rustc --version
+          rustc --edition=2021 -D warnings -O bindings/rust/shared_arena_smoke.rs -L native=build -o build/rust-ffi
+          LD_LIBRARY_PATH="$PWD/build" build/rust-ffi
+          rustc --edition=2021 -D warnings -O bindings/rust/checked_pool_smoke.rs -L native=build -o build/rust-checked-pool
+          LD_LIBRARY_PATH="$PWD/build" build/rust-checked-pool

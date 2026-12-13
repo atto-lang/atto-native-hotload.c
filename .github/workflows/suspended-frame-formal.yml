@@ -1,0 +1,115 @@
+name: Suspended frame lease reference (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'formal/suspended-frame-lease-v1.smt2'
+      - 'formal/derived-lease-v1.smt2'
+      - 'formal/pin-accounting-v1.smt2'
+      - 'formal/unified-ownership-v1.smt2'
+      - 'formal/checked-pool-v1.smt2'
+      - 'formal/loader-refcount-v1.smt2'
+      - 'formal/reentrant-disposal-v1.smt2'
+      - 'formal/migration-handoff-v1.smt2'
+      - 'src/migration/**'
+      - 'include/atto_migration.h'
+      - 'formal/frame-token-v1.smt2'
+      - 'formal/frame-pool-handle-v1.smt2'
+      - 'formal/owned-resource-v1.smt2'
+      - 'formal/pool-exec-v1.smt2'
+      - 'formal/pool-disposal-v1.smt2'
+      - 'formal/pool-step-v1.smt2'
+      - 'src/generation/atto_frame_pool.c'
+      - 'include/atto_frame_pool.h'
+      - 'src/generation/atto_frame.c'
+      - 'include/atto_frame.h'
+      - '.github/workflows/suspended-frame-formal.yml'
+      - 'src/generation/**'
+      - 'include/atto_generation.h'
+  push:
+    paths:
+      - 'formal/suspended-frame-lease-v1.smt2'
+      - 'formal/derived-lease-v1.smt2'
+      - 'formal/pin-accounting-v1.smt2'
+      - 'formal/unified-ownership-v1.smt2'
+      - 'formal/checked-pool-v1.smt2'
+      - 'formal/loader-refcount-v1.smt2'
+      - 'formal/reentrant-disposal-v1.smt2'
+      - 'formal/migration-handoff-v1.smt2'
+      - 'src/migration/**'
+      - 'include/atto_migration.h'
+      - 'formal/frame-token-v1.smt2'
+      - 'formal/frame-pool-handle-v1.smt2'
+      - 'formal/owned-resource-v1.smt2'
+      - 'formal/pool-exec-v1.smt2'
+      - 'formal/pool-disposal-v1.smt2'
+      - 'formal/pool-step-v1.smt2'
+      - 'src/generation/atto_frame_pool.c'
+      - 'include/atto_frame_pool.h'
+      - 'src/generation/atto_frame.c'
+      - 'include/atto_frame.h'
+      - '.github/workflows/suspended-frame-formal.yml'
+      - 'src/generation/**'
+      - 'include/atto_generation.h'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify exact checkout and replay model
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git hash-object formal/suspended-frame-lease-v1.smt2
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends z3
+          z3 -version
+          result="$(z3 formal/suspended-frame-lease-v1.smt2)"
+          printf '%s\n' "$result"
+          test "$(printf '%s\n' "$result" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
+          tokens="$(z3 formal/frame-token-v1.smt2)"
+          printf '%s\n' "$tokens"
+          test "$(printf '%s\n' "$tokens" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
+          handles="$(z3 formal/frame-pool-handle-v1.smt2)"
+          printf '%s\n' "$handles"
+          test "$(printf '%s\n' "$handles" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
+          owned="$(z3 formal/owned-resource-v1.smt2)"
+          printf '%s\n' "$owned"
+          test "$(printf '%s\n' "$owned" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
+          execution="$(z3 formal/pool-exec-v1.smt2)"
+          printf '%s\n' "$execution"
+          test "$(printf '%s\n' "$execution" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
+          disposal="$(z3 formal/pool-disposal-v1.smt2)"
+          printf '%s\n' "$disposal"
+          test "$(printf '%s\n' "$disposal" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
+          steps="$(z3 formal/pool-step-v1.smt2)"
+          printf '%s\n' "$steps"
+          test "$(printf '%s\n' "$steps" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
+          derived="$(z3 formal/derived-lease-v1.smt2)"
+          printf '%s\n' "$derived"
+          test "$(printf '%s\n' "$derived" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
+          pins="$(z3 formal/pin-accounting-v1.smt2)"
+          printf '%s\n' "$pins"
+          test "$(printf '%s\n' "$pins" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
+          ownership="$(z3 formal/unified-ownership-v1.smt2)"
+          printf '%s\n' "$ownership"
+          test "$(printf '%s\n' "$ownership" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
+          checked="$(z3 formal/checked-pool-v1.smt2)"
+          printf '%s\n' "$checked"
+          test "$(printf '%s\n' "$checked" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
+          loader="$(z3 formal/loader-refcount-v1.smt2)"
+          printf '%s\n' "$loader"
+          test "$(printf '%s\n' "$loader" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
+          reentrant="$(z3 formal/reentrant-disposal-v1.smt2)"
+          printf '%s\n' "$reentrant"
+          test "$(printf '%s\n' "$reentrant" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
+          migration="$(z3 formal/migration-handoff-v1.smt2)"
+          printf '%s\n' "$migration"
+          test "$(printf '%s\n' "$migration" | paste -sd ' ' -)" = 'unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat'
