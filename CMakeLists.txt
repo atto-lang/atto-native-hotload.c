@@ -12,6 +12,12 @@ set_target_properties(atto_hotload PROPERTIES
     POSITION_INDEPENDENT_CODE ON
     WINDOWS_EXPORT_ALL_SYMBOLS ON)
 
+# MSVC requires explicit opt-in to C11 atomics, even under /std:c17.
+# Keep the gate atomic on Windows; do not replace it with volatile or a no-op.
+if(CMAKE_C_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(atto_hotload PRIVATE /experimental:c11atomics)
+endif()
+
 find_package(Threads REQUIRED)
 target_link_libraries(atto_hotload PUBLIC Threads::Threads)
 install(TARGETS atto_hotload EXPORT AttoHotloadTargets
