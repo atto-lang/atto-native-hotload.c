@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include "atto_image.h"
+#include "atto_routing.h"
 #include "atto_arena.h"
 #include "atto_generation.h"
 #include "atto_migration.h"

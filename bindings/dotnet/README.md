@@ -1,5 +1,3 @@
-# bindings/dotnet
+# .NET native interop smoke
 
-Future P/Invoke bindings for CoreCLR and strict Native AOT; no managed dynamic-loading assumption.
-
-Reserved for subsequent implementation; no runtime functionality is provided here yet.
+Standalone P/Invoke smoke against the shared C library. Uses pointer-width `nuint` for C `size_t`, explicit C calling convention, and deterministic handle destruction. The source-local CI workflow separately exercises CoreCLR and Native AOT on Linux x64. No compiled Atto actor or managed hot-loading claim; execution pending.
