@@ -4,6 +4,8 @@
 _Static_assert(sizeof(atto_image_descriptor_v1) == 56, "v1 descriptor size");
 _Static_assert(offsetof(atto_image_descriptor_v1, supervisor_protocol_id) == 48,
                "v1 descriptor final field offset");
+_Static_assert(sizeof(atto_image_export_v1) == 64, "v1 exported descriptor size");
+_Static_assert(offsetof(atto_image_export_v1, slot_capacity) == 56, "v1 slot capacity offset");
 
 atto_image_status atto_image_validate_v1(const atto_image_descriptor_v1 *d)
 {
